@@ -6,30 +6,91 @@ use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index');
 
-// ELARVYN Admin REST API
+// ==========================================
+// ELARVYN ADMIN API
+// ==========================================
 $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
 
-    // CSRF token
+    // AUTH
     $routes->get('csrf', 'Api\Admin\AuthController::csrf');
-
-    // Admin login
-    $routes->post('login', 'Api\Admin\AuthController::login', [
-        'filter' => 'csrf',
-    ]);
-
-    // Protected admin profile
-    $routes->get('me', 'Api\Admin\AuthController::me', [
-        'filter' => 'adminauth',
-    ]);
-
-    // Admin logout
+    $routes->post('login', 'Api\Admin\AuthController::login', ['filter' => 'csrf']);
+    $routes->get('me', 'Api\Admin\AuthController::me', ['filter' => 'adminauth']);
     $routes->post('logout', 'Api\Admin\AuthController::logout', [
         'filter' => ['csrf', 'adminauth'],
     ]);
 
-    // CORS preflight
+    // PRODUCTS
+    $routes->get('products', 'Api\Admin\ProductController::index', ['filter' => 'adminauth']);
+    $routes->get('products/(:num)', 'Api\Admin\ProductController::show/$1', ['filter' => 'adminauth']);
+    $routes->post('products', 'Api\Admin\ProductController::create', ['filter' => ['csrf', 'adminauth']]);
+    $routes->put('products/(:num)', 'Api\Admin\ProductController::update/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->delete('products/(:num)', 'Api\Admin\ProductController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
+
+    // CATEGORIES
+    $routes->get('categories', 'Api\Admin\CategoryController::index', ['filter' => 'adminauth']);
+    $routes->post('categories', 'Api\Admin\CategoryController::create', ['filter' => ['csrf', 'adminauth']]);
+    $routes->put('categories/(:num)', 'Api\Admin\CategoryController::update/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->delete('categories/(:num)', 'Api\Admin\CategoryController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
+
+    // INVENTORY
+    $routes->get('inventory', 'Api\Admin\InventoryController::index', ['filter' => 'adminauth']);
+    $routes->post('inventory/adjust', 'Api\Admin\InventoryController::adjust', ['filter' => ['csrf', 'adminauth']]);
+    $routes->get('inventory/history/(:num)', 'Api\Admin\InventoryController::history/$1', ['filter' => 'adminauth']);
+
+    // ORDERS
+    $routes->get('orders', 'Api\Admin\OrderController::index', ['filter' => 'adminauth']);
+    $routes->get('orders/(:num)', 'Api\Admin\OrderController::show/$1', ['filter' => 'adminauth']);
+    $routes->patch('orders/(:num)/status', 'Api\Admin\OrderController::updateStatus/$1', [
+        'filter' => ['csrf', 'adminauth'],
+    ]);
+
+    // CUSTOMERS
+    $routes->get('customers', 'Api\Admin\CustomerController::index', ['filter' => 'adminauth']);
+    $routes->get('customers/(:num)', 'Api\Admin\CustomerController::show/$1', ['filter' => 'adminauth']);
+
+    // ADMIN OPTIONS
     $routes->options('csrf', static fn () => service('response')->setStatusCode(204));
     $routes->options('login', static fn () => service('response')->setStatusCode(204));
     $routes->options('me', static fn () => service('response')->setStatusCode(204));
     $routes->options('logout', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('products', static fn () => service('response')->setStatusCode(204));
+    $routes->options('products/(:num)', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('categories', static fn () => service('response')->setStatusCode(204));
+    $routes->options('categories/(:num)', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('inventory', static fn () => service('response')->setStatusCode(204));
+    $routes->options('inventory/adjust', static fn () => service('response')->setStatusCode(204));
+    $routes->options('inventory/history/(:num)', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('orders', static fn () => service('response')->setStatusCode(204));
+    $routes->options('orders/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('orders/(:num)/status', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('customers', static fn () => service('response')->setStatusCode(204));
+    $routes->options('customers/(:num)', static fn () => service('response')->setStatusCode(204));
+});
+
+// ==========================================
+// PUBLIC STORE PRODUCT API
+// ==========================================
+$routes->group('api', ['filter' => 'cors'], static function ($routes) {
+    $routes->get('products', 'Api\Store\ProductController::index');
+    $routes->get('products/(:num)', 'Api\Store\ProductController::show/$1');
+});
+
+// ==========================================
+// PUBLIC STORE CART API
+// ==========================================
+$routes->group('api/cart', ['filter' => 'cors'], static function ($routes) {
+
+    $routes->get('/', 'Api\Store\CartController::show');
+    $routes->post('items', 'Api\Store\CartController::add');
+    $routes->put('items/(:num)', 'Api\Store\CartController::update/$1');
+    $routes->delete('items/(:num)', 'Api\Store\CartController::remove/$1');
+
+    $routes->options('/', static fn () => service('response')->setStatusCode(204));
+    $routes->options('items', static fn () => service('response')->setStatusCode(204));
+    $routes->options('items/(:num)', static fn () => service('response')->setStatusCode(204));
 });
