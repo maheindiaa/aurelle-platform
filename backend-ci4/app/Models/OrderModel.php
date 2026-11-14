@@ -13,6 +13,8 @@ class OrderModel extends Model
     protected $allowedFields = [
         'store_id',
         'customer_id',
+        'customer_email',
+        'customer_phone',
         'order_number',
         'status',
         'payment_status',

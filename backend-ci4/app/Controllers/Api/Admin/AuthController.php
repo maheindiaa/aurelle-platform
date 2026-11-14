@@ -3,6 +3,7 @@
 namespace App\Controllers\Api\Admin;
 
 use App\Controllers\BaseController;
+use CodeIgniter\HTTP\Exceptions\HTTPException;
 
 class AuthController extends BaseController
 {
@@ -25,16 +26,29 @@ class AuthController extends BaseController
      */
     public function login()
     {
-        $input = $this->request->getJSON(true);
+        // Read JSON or standard form-data safely.
+        $contentType = $this->request->getHeaderLine('Content-Type');
+        $input = [];
+
+        if (stripos($contentType, 'application/json') !== false) {
+            try {
+                $input = $this->request->getJSON(true) ?? [];
+            } catch (HTTPException $e) {
+                $input = [];
+            }
+        } else {
+            $input = $this->request->getPost();
+        }
 
         if (!is_array($input)) {
-            $input = $this->request->getPost();
+            $input = [];
         }
 
         $email = strtolower(trim((string) ($input['email'] ?? '')));
         $password = (string) ($input['password'] ?? '');
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)
+        if (
+            !filter_var($email, FILTER_VALIDATE_EMAIL)
             || $password === ''
             || strlen($password) > 4096
         ) {
@@ -46,6 +60,7 @@ class AuthController extends BaseController
 
         $db = db_connect();
 
+        // Find active admin and verify associated role exists.
         $admin = $db->table('admin_users au')
             ->select('au.*')
             ->join(
@@ -64,13 +79,14 @@ class AuthController extends BaseController
         ];
 
         if (!$admin) {
-            return $this->response->setStatusCode(401)
+            return $this->response
+                ->setStatusCode(401)
                 ->setJSON($genericError);
         }
 
         $now = time();
 
-        // Check whether the account is temporarily locked.
+        // Check temporary account lock.
         if (!empty($admin['locked_until'])) {
             $lockedUntil = strtotime($admin['locked_until']);
 
@@ -81,7 +97,7 @@ class AuthController extends BaseController
                 ]);
             }
 
-            // Expired lockout: reset the counter.
+            // Reset expired lock.
             $db->table('admin_users')
                 ->where('id', $admin['id'])
                 ->update([
@@ -92,7 +108,7 @@ class AuthController extends BaseController
             $admin['failed_login_attempts'] = 0;
         }
 
-        // Verify the stored password hash.
+        // Verify password hash.
         if (!password_verify($password, $admin['password_hash'])) {
             $attempts = (int) $admin['failed_login_attempts'] + 1;
 
@@ -119,12 +135,16 @@ class AuthController extends BaseController
                 ]);
             }
 
-            return $this->response->setStatusCode(401)
+            return $this->response
+                ->setStatusCode(401)
                 ->setJSON($genericError);
         }
 
-        // Upgrade the hash if PHP's default algorithm settings change.
-        if (password_needs_rehash($admin['password_hash'], PASSWORD_DEFAULT)) {
+        // Upgrade hash if algorithm settings change.
+        if (password_needs_rehash(
+            $admin['password_hash'],
+            PASSWORD_DEFAULT
+        )) {
             $db->table('admin_users')
                 ->where('id', $admin['id'])
                 ->update([
@@ -135,7 +155,7 @@ class AuthController extends BaseController
                 ]);
         }
 
-        // Load the role.
+        // Fetch role.
         $role = $db->table('roles')
             ->select('slug, name')
             ->where('id', $admin['role_id'])
@@ -150,7 +170,7 @@ class AuthController extends BaseController
             ]);
         }
 
-        // Regenerate the session ID after successful authentication.
+        // Regenerate session ID after successful authentication.
         $session = session();
         $session->regenerate(true);
 
@@ -161,6 +181,7 @@ class AuthController extends BaseController
             'role_slug' => $role['slug'],
         ]);
 
+        // Reset failed login attempts.
         $db->table('admin_users')
             ->where('id', $admin['id'])
             ->update([
@@ -191,8 +212,23 @@ class AuthController extends BaseController
     {
         $auth = session()->get('admin_auth');
 
+        // Validate session before accessing its values.
+        if (
+            !is_array($auth)
+            || empty($auth['id'])
+            || empty($auth['store_id'])
+        ) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'status' => 'error',
+                'message' => 'Admin session not found. Please login again.',
+            ]);
+        }
+
         $admin = db_connect()->table('admin_users au')
-            ->select('au.id, au.name, au.email, au.store_id, r.name AS role, r.slug AS role_slug')
+            ->select(
+                'au.id, au.name, au.email, au.store_id, ' .
+                'r.name AS role, r.slug AS role_slug'
+            )
             ->join(
                 'roles r',
                 'r.id = au.role_id AND r.store_id = au.store_id'

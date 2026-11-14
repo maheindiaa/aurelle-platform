@@ -1,4 +1,3 @@
-
 <?php
 
 use CodeIgniter\Router\RouteCollection;
@@ -48,6 +47,37 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->get('customers', 'Api\Admin\CustomerController::index', ['filter' => 'adminauth']);
     $routes->get('customers/(:num)', 'Api\Admin\CustomerController::show/$1', ['filter' => 'adminauth']);
 
+    // HOMEPAGE CAMPAIGNS
+    $routes->get(
+        'homepage/campaigns',
+        'Api\Admin\HomepageCampaignController::index',
+        ['filter' => 'adminauth']
+    );
+
+    $routes->post(
+        'homepage/campaigns',
+        'Api\Admin\HomepageCampaignController::create',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->put(
+        'homepage/campaigns/(:num)',
+        'Api\Admin\HomepageCampaignController::update/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->delete(
+        'homepage/campaigns/(:num)',
+        'Api\Admin\HomepageCampaignController::delete/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->patch(
+        'homepage/campaigns/(:num)/status',
+        'Api\Admin\HomepageCampaignController::updateStatus/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
     // ADMIN OPTIONS
     $routes->options('csrf', static fn () => service('response')->setStatusCode(204));
     $routes->options('login', static fn () => service('response')->setStatusCode(204));
@@ -70,14 +100,31 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
 
     $routes->options('customers', static fn () => service('response')->setStatusCode(204));
     $routes->options('customers/(:num)', static fn () => service('response')->setStatusCode(204));
+
+
+    $routes->options('homepage/campaigns', static fn () => service('response')->setStatusCode(204));
+    $routes->options('homepage/campaigns/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('homepage/campaigns/(:num)/status', static fn () => service('response')->setStatusCode(204));
 });
 
-// ==========================================
-// PUBLIC STORE PRODUCT API
-// ==========================================
+// PUBLIC STORE PRODUCT AND HOMEPAGE API
 $routes->group('api', ['filter' => 'cors'], static function ($routes) {
+
+    // PRODUCTS
     $routes->get('products', 'Api\Store\ProductController::index');
     $routes->get('products/(:num)', 'Api\Store\ProductController::show/$1');
+
+    // HOMEPAGE CAMPAIGNS
+    $routes->get(
+        'homepage/campaigns',
+        'Api\Store\HomepageCampaignController::index'
+    );
+
+    // CORS preflight
+    $routes->options(
+        'homepage/campaigns',
+        static fn () => service('response')->setStatusCode(204)
+    );
 });
 
 // ==========================================
@@ -94,3 +141,18 @@ $routes->group('api/cart', ['filter' => 'cors'], static function ($routes) {
     $routes->options('items', static fn () => service('response')->setStatusCode(204));
     $routes->options('items/(:num)', static fn () => service('response')->setStatusCode(204));
 });
+
+
+// PUBLIC STORE CHECKOUT API
+$routes->group('api', ['filter' => 'cors'], static function ($routes) {
+    $routes->post(
+        'checkout',
+        'Api\Store\CheckoutController::placeOrder'
+    );
+
+    $routes->options(
+        'checkout',
+        static fn () => service('response')->setStatusCode(204)
+    );
+});
+

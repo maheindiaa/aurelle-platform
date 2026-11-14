@@ -80,12 +80,23 @@ class CartController extends BaseController
     }
 
     // GET /api/cart
+    
     public function show()
     {
         $cart = $this->getCart();
 
+        if (!$cart) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Cart not found. Start a new cart.',
+                ]);
+        }
+
         return $this->cartResponse($cart);
     }
+
 
     // POST /api/cart/items
     public function add()
