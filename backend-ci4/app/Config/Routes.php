@@ -18,6 +18,13 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
         'filter' => ['csrf', 'adminauth'],
     ]);
 
+    // DASHBOARD
+    $routes->get(
+        'dashboard/summary',
+    'Api\Admin\DashboardController::summary',
+        ['filter' => 'adminauth']
+    );
+    
     // PRODUCTS
     $routes->get('products', 'Api\Admin\ProductController::index', ['filter' => 'adminauth']);
     $routes->get('products/(:num)', 'Api\Admin\ProductController::show/$1', ['filter' => 'adminauth']);

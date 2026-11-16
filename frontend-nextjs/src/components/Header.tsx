@@ -4,7 +4,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function Header() {
+export default function Header({
+  variant = "default",
+}: {
+  variant?: "default" | "inner";
+}) {
   const router = useRouter();
 
   const [scrolled, setScrolled] = useState(false);
@@ -57,7 +61,11 @@ export default function Header() {
 
   return (
     <>
-      <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
+      <header
+        className={`site-header ${
+          scrolled || variant === "inner" ? "is-scrolled" : ""
+        }`}
+      >
         <div className="topbar">
           <span>INDIA&nbsp; | &nbsp;INR ₹</span>
 

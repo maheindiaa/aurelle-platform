@@ -327,35 +327,9 @@ export default function CampaignManagerPage() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#0d0c0a] text-[#eee9df]">
-      <div className="flex min-h-screen">
-        <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-[#51452f] bg-[#11100d] p-7">
-          <div className="mb-12">
-            <p className="font-serif text-2xl tracking-[0.2em] text-[#c6aa78]">
-              ELARVYN
-            </p>
-            <p className="mt-2 text-[9px] tracking-[0.35em] text-[#8f8065]">
-              ADMINISTRATION
-            </p>
-          </div>
-
-          <p className="mb-4 text-[9px] tracking-[0.25em] text-[#827965]">
-            MANAGEMENT
-          </p>
-
-          <div className="border-l-2 border-[#c6aa78] bg-[#272117] px-4 py-3 text-sm text-[#e1c99b]">
-            Homepage Campaigns
-          </div>
-
-          <div className="mt-auto border-t border-[#51452f] pt-5">
-            <p className="text-[10px] tracking-wider text-[#8f8065]">
-              TIMELESS BY DESIGN.
-            </p>
-            <p className="mt-1 text-[10px] tracking-wider text-[#8f8065]">
-              ETERNAL BY NATURE.
-            </p>
-          </div>
-        </aside>
+    <main className="min-h-screen bg-[#f5f2ec] text-[#211c15]">
+      <div className="min-h-screen">
+        
 
         <section className="min-w-0 flex-1">
           <header className="flex items-center justify-between border-b border-[#51452f] px-5 py-5 md:px-10">
