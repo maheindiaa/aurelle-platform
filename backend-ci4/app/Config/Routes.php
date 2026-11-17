@@ -38,6 +38,13 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->put('categories/(:num)', 'Api\Admin\CategoryController::update/$1', ['filter' => ['csrf', 'adminauth']]);
     $routes->delete('categories/(:num)', 'Api\Admin\CategoryController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
 
+    // MATERIALS
+    $routes->get('materials', 'Api\Admin\MaterialController::index', ['filter' => 'adminauth']);
+    $routes->post('materials', 'Api\Admin\MaterialController::create', ['filter' => ['csrf', 'adminauth']]);
+    $routes->put('materials/(:num)', 'Api\Admin\MaterialController::update/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->delete('materials/(:num)', 'Api\Admin\MaterialController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
+
+
     // INVENTORY
     $routes->get('inventory', 'Api\Admin\InventoryController::index', ['filter' => 'adminauth']);
     $routes->post('inventory/adjust', 'Api\Admin\InventoryController::adjust', ['filter' => ['csrf', 'adminauth']]);
@@ -96,6 +103,9 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
 
     $routes->options('categories', static fn () => service('response')->setStatusCode(204));
     $routes->options('categories/(:num)', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('materials', static fn () => service('response')->setStatusCode(204));
+    $routes->options('materials/(:num)', static fn () => service('response')->setStatusCode(204));
 
     $routes->options('inventory', static fn () => service('response')->setStatusCode(204));
     $routes->options('inventory/adjust', static fn () => service('response')->setStatusCode(204));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -23,6 +23,7 @@ export default function NewProductPage() {
     description: "",
     category: "",
     material: "",
+    gender: "unisex",
     price: "",
     compare_at_price: "",
     stock: "0",
@@ -30,14 +31,21 @@ export default function NewProductPage() {
     is_featured: false,
   });
 
+  const [categories, setCategories] = useState<any[]>([]);
+  const [materials, setMaterials] = useState<any[]>([]);
+  const [materialIds, setMaterialIds] = useState<string[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(true);
 
-const [pricingMode, setPricingMode] = useState<
-  "direct" | "percentage" | "fixed"
->("direct");
 
-const [discountValue, setDiscountValue] = useState("");
 
-const [manualPriceOverride, setManualPriceOverride] = useState(false);
+
+  const [pricingMode, setPricingMode] = useState<
+    "direct" | "percentage" | "fixed"
+  >("direct");
+
+  const [discountValue, setDiscountValue] = useState("");
+
+  const [manualPriceOverride, setManualPriceOverride] = useState(false);
 
 
   const [image, setImage] = useState<File | null>(null);
@@ -45,6 +53,50 @@ const [manualPriceOverride, setManualPriceOverride] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    async function loadOptions() {
+      try {
+        const [categoryResponse, materialResponse] = await Promise.all([
+          fetch(`${API}/api/admin/categories`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+          fetch(`${API}/api/admin/materials`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+        ]);
+
+        const categoryResult = await categoryResponse.json();
+        const materialResult = await materialResponse.json();
+
+        if (!categoryResponse.ok || !materialResponse.ok) {
+          throw new Error("Unable to load categories and materials.");
+        }
+
+        setCategories(
+          (categoryResult.data || []).filter(
+            (item: any) => item.status === "active"
+          )
+        );
+
+        setMaterials(
+          (materialResult.data || []).filter(
+            (item: any) => item.status === "active"
+          )
+        );
+      } catch (error) {
+        setError(
+          error instanceof Error ? error.message : "Unable to load options."
+        );
+      } finally {
+        setLoadingOptions(false);
+      }
+    }
+
+    loadOptions();
+  }, []);
 
   function updateField(name: string, value: string | boolean) {
     setForm((previous) => {
@@ -160,6 +212,10 @@ const [manualPriceOverride, setManualPriceOverride] = useState(false);
 
       Object.entries(form).forEach(([key, value]) => {
         body.append(key, String(value));
+      });
+
+      materialIds.forEach((id) => {
+        body.append("material_ids[]", id);
       });
 
       if (image) {

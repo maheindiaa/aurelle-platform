@@ -26,6 +26,7 @@ class HomepageCampaignModel extends Model
         'starts_at',
         'ends_at',
         'status',
+        'placement',
     ];
 
     protected $useTimestamps = true;

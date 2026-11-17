@@ -16,6 +16,8 @@ type Product = {
   description: string | null;
   category: string | null;
   material: string | null;
+  gender: "for_her" | "for_him" | "unisex";
+  material_ids?: number[];
   price: string | number;
   compare_at_price: string | number | null;
   stock: number;
@@ -31,6 +33,7 @@ type ProductForm = {
   description: string;
   category: string;
   material: string;
+  gender: "for_her" | "for_him" | "unisex";
   price: string;
   compare_at_price: string;
   stock: string;
@@ -50,6 +53,7 @@ const emptyForm: ProductForm = {
   description: "",
   category: "",
   material: "",
+  gender: "unisex",
   price: "",
   compare_at_price: "",
   stock: "0",
@@ -89,6 +93,11 @@ export default function EditProductPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const [categories, setCategories] = useState<any[]>([]);
+  const [materials, setMaterials] = useState<any[]>([]);
+  const [materialIds, setMaterialIds] = useState<string[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(true);
 
   const inputClass =
     "mt-2 w-full border border-[#e6e0d5] bg-white px-4 py-3 text-sm text-[#29251f] outline-none transition focus:border-[#a17d43]";
@@ -193,6 +202,7 @@ export default function EditProductPage() {
         description: product.description || "",
         category: product.category || "",
         material: product.material || "",
+        gender: product.gender || "unisex",
         price: String(product.price ?? ""),
         compare_at_price: String(product.compare_at_price ?? ""),
         stock: String(product.stock ?? 0),
@@ -201,6 +211,12 @@ export default function EditProductPage() {
           product.is_featured === true ||
           Number(product.is_featured) === 1,
       });
+
+      setMaterialIds(
+        (product.material_ids || []).map((id) => String(id))
+      );
+
+      
 
 
 
@@ -229,6 +245,51 @@ export default function EditProductPage() {
       setLoading(false);
     }
   }, [productId, router]);
+
+
+  useEffect(() => {
+    async function loadOptions() {
+      try {
+        const [categoryResponse, materialResponse] = await Promise.all([
+          fetch(`${API}/api/admin/categories`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+          fetch(`${API}/api/admin/materials`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+        ]);
+
+        const categoryResult = await categoryResponse.json();
+        const materialResult = await materialResponse.json();
+
+        if (!categoryResponse.ok || !materialResponse.ok) {
+          throw new Error("Unable to load categories and materials.");
+        }
+
+        setCategories(
+          (categoryResult.data || []).filter(
+            (item: any) => item.status === "active"
+          )
+        );
+
+        setMaterials(
+          (materialResult.data || []).filter(
+            (item: any) => item.status === "active"
+          )
+        );
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Unable to load options."
+        );
+      } finally {
+        setLoadingOptions(false);
+      }
+    }
+
+    loadOptions();
+  }, []);
 
   useEffect(() => {
     if (productId) {
@@ -354,6 +415,10 @@ export default function EditProductPage() {
 
       Object.entries(form).forEach(([key, value]) => {
         body.append(key, String(value));
+      });
+
+      materialIds.forEach((id) => {
+        body.append("material_ids[]", id);
       });
 
       if (newImage) {
@@ -807,24 +872,69 @@ export default function EditProductPage() {
                 <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
                     <label className={labelClass}>Category</label>
-                    <input
+                    <select
                       value={form.category}
-                      onChange={(e) =>
-                        updateField("category", e.target.value)
-                      }
+                      onChange={(e) => updateField("category", e.target.value)}
                       className={inputClass}
-                    />
+                      disabled={loadingOptions}
+                    >
+                      <option value="">
+                        {loadingOptions ? "Loading categories..." : "Select category"}
+                      </option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.name}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
-                    <label className={labelClass}>Material</label>
-                    <input
-                      value={form.material}
+                    <label className={labelClass}>Gender</label>
+                    <select
+                      value={form.gender}
                       onChange={(e) =>
-                        updateField("material", e.target.value)
+                        updateField("gender", e.target.value as ProductForm["gender"])
                       }
                       className={inputClass}
-                    />
+                    >
+                      <option value="for_her">For Her</option>
+                      <option value="for_him">For Him</option>
+                      <option value="unisex">Unisex</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>Materials – Multiple Selection</label>
+                    <select
+                      multiple
+                      value={materialIds}
+                      disabled={loadingOptions}
+                      onChange={(e) => {
+                        const selectedIds = Array.from(
+                          e.target.selectedOptions,
+                          (option) => option.value
+                        );
+
+                        setMaterialIds(selectedIds);
+
+                        const firstMaterial = materials.find(
+                          (item) => String(item.id) === selectedIds[0]
+                        );
+
+                        updateField("material", firstMaterial?.name || "");
+                      }}
+                      className={`${inputClass} min-h-[130px]`}
+                    >
+                      {materials.map((material) => (
+                        <option key={material.id} value={String(material.id)}>
+                          {material.name}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-2 text-xs text-[#928b7f]">
+                      Hold Ctrl to select multiple materials.
+                    </p>
                   </div>
                 </div>
               </section>

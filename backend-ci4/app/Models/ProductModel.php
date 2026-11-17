@@ -19,6 +19,7 @@ class ProductModel extends Model
         'description',
         'category',
         'material',
+        'gender',
         'price',
         'compare_at_price',
         'stock',

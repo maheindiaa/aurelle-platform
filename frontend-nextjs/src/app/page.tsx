@@ -8,6 +8,7 @@ const API_BASE_URL =
 
 type Campaign = {
   id: number;
+  placement: "hero" | "promotional";
   title: string;
   subtitle?: string | null;
   description?: string | null;
@@ -160,11 +161,186 @@ function ProductCard({ product }: { product: Product }) {
   );
 }
 
+
+
+function PromotionalCampaignSection({
+  campaigns,
+}: {
+  campaigns: Campaign[];
+}) {
+  if (campaigns.length === 0) return null;
+
+  return (
+    <section
+      aria-label="Promotional campaigns"
+      style={{
+        width: "100%",
+        background: "#171512",
+        padding: "0",
+        display: "flex",
+        flexDirection: "column",
+        gap: "0",
+      }}
+    >
+      {campaigns.map((campaign, index) => {
+        const media = mediaUrl(campaign.video_url);
+        const poster = mediaUrl(campaign.poster_image);
+        const mobileVideo = mediaUrl(campaign.mobile_video_url);
+
+        return (
+          <article
+            key={campaign.id}
+            style={{
+              position: "relative",
+              width: "100%",
+              height: "calc(100svh - 90px)",
+              minHeight: "560px",
+              maxHeight: "950px",
+              
+              overflow: "hidden",
+              background: "#211c17",
+              marginBottom:"0",
+                
+            }}
+          >
+            {campaign.media_type === "video" && media ? (
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster={poster || undefined}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+              >
+                {mobileVideo && (
+                  <source
+                    src={mobileVideo}
+                    type="video/mp4"
+                    media="(max-width: 768px)"
+                  />
+                )}
+                <source src={media} type="video/mp4" />
+              </video>
+            ) : media || poster ? (
+              <img
+                src={media || poster}
+                alt={campaign.title}
+                loading="lazy"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+              />
+            ) : null}
+
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background:
+                  "linear-gradient(90deg, rgba(0,0,0,.65), rgba(0,0,0,.08))",
+              }}
+            />
+
+            <div
+              style={{
+                position: "relative",
+                zIndex: 2,
+                height: "100%",
+                maxWidth: "1500px",
+                margin: "0 auto",
+                padding: "clamp(25px, 7vw, 100px)",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                alignItems: "flex-start",
+                color: "#fff",
+              }}
+            >
+              <span
+                style={{
+                  color: "#e2c58e",
+                  fontSize: "11px",
+                  letterSpacing: "3px",
+                  marginBottom: "18px",
+                }}
+              >
+                ELARVYN EXCLUSIVE
+              </span>
+
+              <h2
+                style={{
+                  fontFamily: "Georgia, serif",
+                  fontSize: "clamp(32px, 5vw, 68px)",
+                  fontWeight: 400,
+                  lineHeight: 1.15,
+                  maxWidth: "750px",
+                  margin: "0 0 18px",
+                }}
+              >
+                {campaign.title}
+              </h2>
+
+              {campaign.subtitle && (
+                <p style={{ fontSize: "clamp(14px, 1.5vw, 18px)" }}>
+                  {campaign.subtitle}
+                </p>
+              )}
+
+              {campaign.description && (
+                <p
+                  style={{
+                    maxWidth: "550px",
+                    lineHeight: 1.8,
+                    fontSize: "14px",
+                  }}
+                >
+                  {campaign.description}
+                </p>
+              )}
+
+              {campaign.button_text && campaign.button_url && (
+                <a
+                  href={campaign.button_url}
+                  className="outline-button"
+                  style={{ marginTop: "20px" }}
+                >
+                  {campaign.button_text} →
+                </a>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
+
 export default async function Home() {
   const [campaigns, allProducts] = await Promise.all([
     getHomepageCampaigns(),
     getProducts(),
   ]);
+
+  // Keep Hero and Promotional campaigns separate.
+  const heroCampaigns = campaigns.filter(
+    (campaign) => campaign.placement === "hero"
+  );
+
+  const promotionalCampaigns = campaigns.filter(
+    (campaign) => campaign.placement === "promotional"
+  );
 
   const newArrivals = [...allProducts]
     .sort((a, b) => b.id - a.id)
@@ -208,7 +384,10 @@ export default async function Home() {
       <Header />
 
       {/* DYNAMIC HERO AND PROMOTIONAL CAMPAIGNS */}
-      <CampaignSlider campaigns={campaigns} />
+      <CampaignSlider campaigns={heroCampaigns} />
+
+      {/* DYNAMIC PROMOTIONAL CAMPAIGNS */}
+      <PromotionalCampaignSection campaigns={promotionalCampaigns} />
 
       {/* FOR HIM AND FOR HER */}
       <section
@@ -319,6 +498,8 @@ export default async function Home() {
           </p>
         )}
       </section>
+
+      
 
       {/* DYNAMIC NEW ARRIVALS */}
       <section className="section products-section" id="new-arrivals">

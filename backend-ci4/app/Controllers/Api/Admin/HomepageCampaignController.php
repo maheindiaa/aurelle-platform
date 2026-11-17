@@ -102,15 +102,32 @@ class HomepageCampaignController extends BaseController
             'starts_at',
             'ends_at',
             'status',
+            'placement',
         ];
 
         return array_intersect_key($data, array_flip($allowed));
     }
 
+    
     public function index()
     {
-        $campaigns = $this->campaignModel
-            ->where('store_id', $this->storeId())
+        $builder = $this->campaignModel
+            ->where('store_id', $this->storeId());
+
+        $placement = $this->request->getGet('placement');
+
+        if ($placement !== null && $placement !== '') {
+            if (!in_array($placement, ['hero', 'promotional'], true)) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'success' => false,
+                    'message' => 'Invalid campaign placement.',
+                ]);
+            }
+
+            $builder->where('placement', $placement);
+        }
+
+        $campaigns = $builder
             ->orderBy('sort_order', 'ASC')
             ->orderBy('id', 'DESC')
             ->findAll();
@@ -121,9 +138,26 @@ class HomepageCampaignController extends BaseController
         ]);
     }
 
+
+    
+    
     public function create()
     {
         $data = $this->campaignData();
+
+        
+
+        // Default placement remains Hero for backward compatibility.
+        $placement = $data['placement'] ?? 'hero';
+
+        if (!in_array($placement, ['hero', 'promotional'], true)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'Invalid campaign placement.',
+            ]);
+        }
+
+        $data['placement'] = $placement;
 
         $rules = [
             'title'      => 'required|min_length[2]|max_length[200]',
@@ -142,12 +176,13 @@ class HomepageCampaignController extends BaseController
             $mediaType = $data['media_type'];
 
             $mediaMimes = match ($mediaType) {
-                'video' => ['video/mp4', 'video/webm'],
-                'image' => ['image/jpeg', 'image/png', 'image/webp'],
+                'video'     => ['video/mp4', 'video/webm'],
+                'image'     => ['image/jpeg', 'image/png', 'image/webp'],
                 'animation' => ['image/gif'],
             };
 
             $mediaPath = $this->uploadMedia('media_file', $mediaMimes, 100);
+
             $posterPath = $this->uploadMedia(
                 'poster_file',
                 ['image/jpeg', 'image/png', 'image/webp'],
@@ -155,11 +190,7 @@ class HomepageCampaignController extends BaseController
             );
 
             if ($mediaPath) {
-                if ($mediaType === 'video') {
-                    $data['video_url'] = $mediaPath;
-                } else {
-                    $data['video_url'] = $mediaPath;
-                }
+                $data['video_url'] = $mediaPath;
             }
 
             if ($posterPath) {
@@ -180,6 +211,7 @@ class HomepageCampaignController extends BaseController
                 'message' => 'Homepage campaign created successfully.',
                 'data'    => $this->campaignModel->find($id),
             ]);
+
         } catch (\Throwable $e) {
             return $this->response->setStatusCode(400)->setJSON([
                 'success' => false,
@@ -187,6 +219,7 @@ class HomepageCampaignController extends BaseController
             ]);
         }
     }
+
 
     public function update($id)
     {
@@ -202,6 +235,9 @@ class HomepageCampaignController extends BaseController
         }
 
         $data = $this->campaignData();
+
+        // Prevent changing campaign placement while editing.
+        unset($data['placement']);
 
         if (isset($data['title']) && trim($data['title']) === '') {
             return $this->response->setStatusCode(422)->setJSON([

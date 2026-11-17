@@ -16,6 +16,7 @@ const navigation = [
     items: [
       { label: "Products", href: "/admin/products", icon: "◇" },
       { label: "Categories", href: "/admin/categories", icon: "▤" },
+      { label: "Materials", href: "/admin/materials", icon: "✧" },
       { label: "Collections", href: "/admin/collections", icon: "◈" },
       { label: "Inventory", href: "/admin/inventory", icon: "▧" },
     ],
