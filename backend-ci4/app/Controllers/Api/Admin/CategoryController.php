@@ -54,6 +54,42 @@ class CategoryController extends BaseController
 
         $data['store_id'] = $this->storeId();
 
+        // Restore previously soft-deleted category if the same slug is reused.
+        $model = $this->model();
+
+        $deletedCategory = $model
+            ->withDeleted()
+            ->where('store_id', $this->storeId())
+            ->where('slug', $data['slug'])
+            ->first();
+
+        if ($deletedCategory && !empty($deletedCategory['deleted_at'])) {
+
+            $restoreData = [
+                'name' => $data['name'],
+                'slug' => $data['slug'],
+                'description' => $data['description'] ?? null,
+                'status' => $data['status'] ?? 'active',
+                'sort_order' => $data['sort_order'] ?? 0,
+                'deleted_at' => null,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ];
+
+            \Config\Database::connect()
+                ->table('categories')
+                ->where('id', $deletedCategory['id'])
+                ->where('store_id', $this->storeId())
+                ->update($restoreData);
+
+            return $this->response->setJSON([
+                'status' => 'success',
+                'message' => 'Previously deleted category restored successfully.',
+                'id' => $deletedCategory['id'],
+            ]);
+        }
+
+        $id = $model->insert($data);
+
         $id = $this->model()->insert($data);
 
         if (!$id) {

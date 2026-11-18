@@ -38,12 +38,21 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->put('categories/(:num)', 'Api\Admin\CategoryController::update/$1', ['filter' => ['csrf', 'adminauth']]);
     $routes->delete('categories/(:num)', 'Api\Admin\CategoryController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
 
+    // Collections API
+    $routes->get('collections', 'Api\Admin\CollectionController::index', ['filter' => 'adminauth']);
+    $routes->get('collections/(:num)', 'Api\Admin\CollectionController::show/$1', ['filter' => 'adminauth']);
+
+    $routes->post('collections', 'Api\Admin\CollectionController::create', ['filter' => ['csrf', 'adminauth']]);
+    $routes->put('collections/(:num)', 'Api\Admin\CollectionController::update/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->delete('collections/(:num)', 'Api\Admin\CollectionController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
+
+    $routes->post('collections/(:num)/products', 'Api\Admin\CollectionController::assignProducts/$1', ['filter' => ['csrf', 'adminauth']]);
+
     // MATERIALS
     $routes->get('materials', 'Api\Admin\MaterialController::index', ['filter' => 'adminauth']);
     $routes->post('materials', 'Api\Admin\MaterialController::create', ['filter' => ['csrf', 'adminauth']]);
     $routes->put('materials/(:num)', 'Api\Admin\MaterialController::update/$1', ['filter' => ['csrf', 'adminauth']]);
     $routes->delete('materials/(:num)', 'Api\Admin\MaterialController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
-
 
     // INVENTORY
     $routes->get('inventory', 'Api\Admin\InventoryController::index', ['filter' => 'adminauth']);
@@ -92,6 +101,8 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
         ['filter' => ['csrf', 'adminauth']]
     );
 
+    
+
     // ADMIN OPTIONS
     $routes->options('csrf', static fn () => service('response')->setStatusCode(204));
     $routes->options('login', static fn () => service('response')->setStatusCode(204));
@@ -103,6 +114,11 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
 
     $routes->options('categories', static fn () => service('response')->setStatusCode(204));
     $routes->options('categories/(:num)', static fn () => service('response')->setStatusCode(204));
+
+    // COLLECTIONS OPTIONS
+    $routes->options('collections', static fn () => service('response')->setStatusCode(204));
+    $routes->options('collections/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('collections/(:num)/products', static fn () => service('response')->setStatusCode(204));
 
     $routes->options('materials', static fn () => service('response')->setStatusCode(204));
     $routes->options('materials/(:num)', static fn () => service('response')->setStatusCode(204));

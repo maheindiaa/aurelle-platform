@@ -578,29 +578,80 @@ export default function NewProductPage() {
                 </h2>
 
                 <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                  {/* CATEGORY */}
                   <div>
                     <label className={labelClass}>Category</label>
-                    <input
+
+                    <select
                       value={form.category}
-                      onChange={(e) =>
-                        updateField("category", e.target.value)
-                      }
-                      placeholder="e.g. Rings"
+                      onChange={(e) => updateField("category", e.target.value)}
                       className={inputClass}
-                    />
+                      disabled={loadingOptions}
+                    >
+                      <option value="">
+                        {loadingOptions ? "Loading categories..." : "Select Category"}
+                      </option>
+
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.name}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
+                  {/* GENDER */}
                   <div>
-                    <label className={labelClass}>Material</label>
-                    <input
-                      value={form.material}
-                      onChange={(e) =>
-                        updateField("material", e.target.value)
-                      }
-                      placeholder="e.g. 18K Gold"
+                    <label className={labelClass}>Gender</label>
+
+                    <select
+                      value={form.gender}
+                      onChange={(e) => updateField("gender", e.target.value)}
                       className={inputClass}
-                    />
+                    >
+                      <option value="unisex">Unisex</option>
+                      <option value="for_her">For Her</option>
+                      <option value="for_him">For Him</option>
+                    </select>
                   </div>
+
+                  {/* MATERIALS */}
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>Materials</label>
+
+                    <select
+                      multiple
+                      value={materialIds}
+                      onChange={(e) => {
+                        const selectedIds = Array.from(
+                          e.target.selectedOptions,
+                          (option) => option.value
+                        );
+
+                        setMaterialIds(selectedIds);
+
+                        const firstMaterial = materials.find(
+                          (item) => String(item.id) === selectedIds[0]
+                        );
+
+                        updateField("material", firstMaterial?.name || "");
+                      }}
+                      className={`${inputClass} min-h-[120px]`}
+                      disabled={loadingOptions}
+                    >
+                      {materials.map((material) => (
+                        <option key={material.id} value={String(material.id)}>
+                          {material.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <p className="mt-2 text-xs text-[#928b7f]">
+                      Hold Ctrl to select multiple materials.
+                    </p>
+                  </div>
+
                 </div>
               </section>
             </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -115,8 +114,25 @@ export default function ProductsPage() {
       groups[name].push(product);
     });
 
-    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
-  }, [filteredProducts]);
+    return Object.entries(groups).sort(([a, productsA], [b, productsB]) => {
+      const priceA = Math.min(
+        ...productsA.map((product) =>
+          Number(String(product.price).replace(/[^\d.-]/g, ""))
+        )
+      );
+
+      const priceB = Math.min(
+        ...productsB.map((product) =>
+          Number(String(product.price).replace(/[^\d.-]/g, ""))
+        )
+      );
+
+      if (sort === "low") return priceA - priceB;
+      if (sort === "high") return priceB - priceA;
+
+      return a.localeCompare(b);
+    });
+  }, [filteredProducts, sort]);
 
   function getImageUrl(path?: string | null) {
     if (!path) return "";
@@ -160,6 +176,33 @@ export default function ProductsPage() {
 
       {/* Collection Content */}
       <section className="mx-auto max-w-[1600px] px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
+
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-8 w-full px-0 py-2"
+        >
+          <div className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.16em] text-[#8b8175]">
+            <Link href="/" className="transition hover:text-[#a17c43]">
+              HOME
+            </Link>
+
+            <span>/</span>
+
+            <Link
+              href="/products"
+              className="transition hover:text-[#a17c43]"
+            >
+              COLLECTION
+            </Link>
+
+            <span>/</span>
+
+            <span className="text-[#a17c43]">
+              ALL JEWELLERY
+            </span>
+          </div>
+        </nav>
 
         {/* Category Navigation */}
         <div className="mb-10 border-b border-[#e5ddd1] pb-5">

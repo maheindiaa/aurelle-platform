@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import CampaignSlider from "@/components/CampaignSlider";
+import Breadcrumb from "@/components/Breadcrumb";
 
 export const dynamic = "force-dynamic";
 

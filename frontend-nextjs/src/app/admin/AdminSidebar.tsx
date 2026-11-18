@@ -18,6 +18,12 @@ const navigation = [
       { label: "Categories", href: "/admin/categories", icon: "▤" },
       { label: "Materials", href: "/admin/materials", icon: "✧" },
       { label: "Collections", href: "/admin/collections", icon: "◈" },
+      
+    ],
+  },
+  {
+    title: "INVENTORY",
+    items: [
       { label: "Inventory", href: "/admin/inventory", icon: "▧" },
     ],
   },

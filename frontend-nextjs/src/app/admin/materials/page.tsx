@@ -32,6 +32,7 @@ function makeSlug(value: string) {
 export default function MaterialsPage() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [form, setForm] = useState(emptyForm);
+  const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -86,10 +87,12 @@ export default function MaterialsPage() {
   function resetForm() {
     setForm(emptyForm);
     setEditingId(null);
+    setShowForm(false);
   }
 
   function editMaterial(material: Material) {
     setEditingId(material.id);
+    setShowForm(true);
     setForm({
       name: material.name,
       slug: material.slug,
@@ -244,13 +247,29 @@ export default function MaterialsPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={loadMaterials}
-            className="w-fit rounded-lg border border-[#d8cbb6] px-5 py-2.5 text-sm transition hover:bg-white"
-          >
-            ↻ Refresh
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={loadMaterials}
+              className="rounded-lg border border-[#d8cbb6] px-5 py-2.5 text-sm transition hover:bg-white"
+            >
+              ↻ Refresh
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setForm(emptyForm);
+                setEditingId(null);
+                setError("");
+                setMessage("");
+                setShowForm(true);
+              }}
+              className="rounded-lg bg-[#b18a4a] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#96713a]"
+            >
+              + Add Material
+            </button>
+          </div>
         </div>
 
         {/* Statistics */}
@@ -285,6 +304,7 @@ export default function MaterialsPage() {
         )}
 
         {/* Add / Edit Form */}
+        {showForm && (
         <section className="rounded-xl border border-[#e7dfd2] bg-white p-5 shadow-sm sm:p-7">
           <div className="mb-6 flex items-center justify-between gap-3">
             <div>
@@ -296,15 +316,13 @@ export default function MaterialsPage() {
               </h2>
             </div>
 
-            {editingId && (
-              <button
-                type="button"
-                onClick={resetForm}
-                className="text-sm text-[#8a6b42] underline underline-offset-4"
-              >
-                Cancel Edit
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-lg border border-[#d8cbb6] px-5 py-2.5 text-sm transition hover:bg-[#f8f5ef]"
+            >
+              Close Form
+            </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -408,6 +426,7 @@ export default function MaterialsPage() {
             </div>
           </form>
         </section>
+        )}
 
         {/* Material List */}
         <section className="overflow-hidden rounded-xl border border-[#e7dfd2] bg-white shadow-sm">
@@ -434,7 +453,9 @@ export default function MaterialsPage() {
             <div className="p-12 text-center">
               <p className="font-serif text-xl">No materials found</p>
               <p className="mt-2 text-sm text-[#8a8175]">
-                Add your first material using the form above.
+                {showForm
+                  ? "Save your first material using the form above."
+                  : "Click + Add Material to create your first material."}
               </p>
             </div>
           ) : (
