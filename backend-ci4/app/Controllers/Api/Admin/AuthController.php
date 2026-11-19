@@ -227,6 +227,7 @@ class AuthController extends BaseController
         $admin = db_connect()->table('admin_users au')
             ->select(
                 'au.id, au.name, au.email, au.store_id, ' .
+                'au.phone_country_code, au.phone_number, au.avatar, ' .
                 'r.name AS role, r.slug AS role_slug'
             )
             ->join(

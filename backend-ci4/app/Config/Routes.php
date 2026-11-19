@@ -14,6 +14,25 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->get('csrf', 'Api\Admin\AuthController::csrf');
     $routes->post('login', 'Api\Admin\AuthController::login', ['filter' => 'csrf']);
     $routes->get('me', 'Api\Admin\AuthController::me', ['filter' => 'adminauth']);
+
+
+    // EMAIL OTP AUTHENTICATION
+    $routes->post('otp/send', 'Api\Admin\AuthOtpController::sendLoginOtp', [
+        'filter' => 'csrf'
+    ]);
+
+    $routes->post('otp/verify', 'Api\Admin\AuthOtpController::verifyLoginOtp', [
+        'filter' => 'csrf'
+    ]);
+
+    // FORGOT & RESET PASSWORD
+    $routes->post('forgot-password', 'Api\Admin\AuthOtpController::forgotPassword', [
+        'filter' => 'csrf'
+    ]);
+
+    $routes->post('reset-password', 'Api\Admin\AuthOtpController::resetPassword', [
+        'filter' => 'csrf'
+    ]);
     $routes->post('logout', 'Api\Admin\AuthController::logout', [
         'filter' => ['csrf', 'adminauth'],
     ]);
@@ -101,13 +120,63 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
         ['filter' => ['csrf', 'adminauth']]
     );
 
+    // ADMIN PROFILE
+    $routes->post(
+        'profile/update',
+        'Api\Admin\ProfileController::update',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+
+        // ADMIN CONTACT & SECURITY
+    $routes->post(
+        'contact/email/current/send',
+        'Api\Admin\ContactSecurityController::sendCurrentEmailOtp',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->post(
+        'contact/email/current/verify',
+        'Api\Admin\ContactSecurityController::verifyCurrentEmailOtp',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->post(
+        'contact/email/new/send',
+        'Api\Admin\ContactSecurityController::sendNewEmailOtp',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->post(
+        'contact/email/new/verify',
+        'Api\Admin\ContactSecurityController::verifyNewEmailOtp',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
     
 
     // ADMIN OPTIONS
     $routes->options('csrf', static fn () => service('response')->setStatusCode(204));
     $routes->options('login', static fn () => service('response')->setStatusCode(204));
     $routes->options('me', static fn () => service('response')->setStatusCode(204));
+    // OTP & PASSWORD OPTIONS
+    $routes->options('otp/send', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('otp/verify', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('forgot-password', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('reset-password', static fn () => service('response')->setStatusCode(204));
     $routes->options('logout', static fn () => service('response')->setStatusCode(204));
+
+    // CONTACT EMAIL OPTIONS
+    $routes->options('contact/email/current/send', static fn () => service('response')->setStatusCode(204));
+    $routes->options('contact/email/current/verify', static fn () => service('response')->setStatusCode(204));
+    $routes->options('contact/email/new/send', static fn () => service('response')->setStatusCode(204));
+    $routes->options('contact/email/new/verify', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('profile/update', static fn () => service('response')->setStatusCode(204));
+    
 
     $routes->options('products', static fn () => service('response')->setStatusCode(204));
     $routes->options('products/(:num)', static fn () => service('response')->setStatusCode(204));
@@ -146,6 +215,28 @@ $routes->group('api', ['filter' => 'cors'], static function ($routes) {
     // PRODUCTS
     $routes->get('products', 'Api\Store\ProductController::index');
     $routes->get('products/(:num)', 'Api\Store\ProductController::show/$1');
+
+        // PUBLIC STORE COLLECTIONS
+    $routes->get(
+        'collections',
+        'Api\Store\CollectionController::index'
+    );
+
+    $routes->get(
+        'collections/(:segment)',
+        'Api\Store\CollectionController::show/$1'
+    );
+
+    // COLLECTIONS CORS
+    $routes->options(
+        'collections',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'collections/(:segment)',
+        static fn () => service('response')->setStatusCode(204)
+    );
 
     // HOMEPAGE CAMPAIGNS
     $routes->get(

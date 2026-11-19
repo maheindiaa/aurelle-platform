@@ -1,6 +1,6 @@
 import Header from "@/components/Header";
 import CampaignSlider from "@/components/CampaignSlider";
-import Breadcrumb from "@/components/Breadcrumb";
+
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +35,21 @@ type Product = {
   featured_image?: string | null;
   status: string;
   is_featured: string | number | boolean;
+};
+
+type Collection = {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  image?: string | null;
+  product_count?: number;
+};
+
+type CollectionResponse = {
+  status: string;
+  data: Collection[];
+  total?: number;
 };
 
 type ApiResponse<T> = {
@@ -114,6 +129,26 @@ async function getProducts(): Promise<Product[]> {
   }
 }
 
+async function getCollections(): Promise<Collection[]> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/collections`,
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) return [];
+
+    const result: CollectionResponse = await response.json();
+
+    return result.status === "success" && Array.isArray(result.data)
+      ? result.data
+      : [];
+  } catch (error) {
+    console.error("Collections API error:", error);
+    return [];
+  }
+}
+
 function formatPrice(price: string | number) {
   return `₹${Number(price).toLocaleString("en-IN")}`;
 }
@@ -189,20 +224,24 @@ function PromotionalCampaignSection({
         const mobileVideo = mediaUrl(campaign.mobile_video_url);
 
         return (
+          // <article
+          //   key={campaign.id}
+          //   style={{
+          //     position: "relative",
+          //     width: "100%",
+          //     height: "calc(100svh - 90px)",
+          //     minHeight: "560px",
+          //     maxHeight: "950px",
+              
+          //     overflow: "hidden",
+          //     background: "#211c17",
+          //     marginBottom:"0",
+                
+          //   }}
+          // >
           <article
             key={campaign.id}
-            style={{
-              position: "relative",
-              width: "100%",
-              height: "calc(100svh - 90px)",
-              minHeight: "560px",
-              maxHeight: "950px",
-              
-              overflow: "hidden",
-              background: "#211c17",
-              marginBottom:"0",
-                
-            }}
+            className="relative h-[100svh] min-h-[100svh] w-full overflow-hidden bg-[#211c17]"
           >
             {campaign.media_type === "video" && media ? (
               <video
@@ -329,9 +368,10 @@ function PromotionalCampaignSection({
 
 
 export default async function Home() {
-  const [campaigns, allProducts] = await Promise.all([
+  const [campaigns, allProducts, collections] = await Promise.all([
     getHomepageCampaigns(),
     getProducts(),
+    getCollections(),
   ]);
 
   // Keep Hero and Promotional campaigns separate.
@@ -544,58 +584,86 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* SIGNATURE COLLECTIONS */}
-      <section className="section collections-section" id="collections">
-        <div className="section-heading">
+      
+      
+      
+      {/* DYNAMIC SIGNATURE COLLECTIONS */}
+      <section
+        id="collections"
+        className="relative flex min-h-[calc(100svh-80px)] flex-col justify-center overflow-hidden bg-[#17120e] px-0 py-6 text-[#f6f1e9] sm:px-6 sm:py-8 lg:px-[5.5%]"
+      >
+        <div className="section-heading mb-6 px-4 text-center md:mb-8">
           <span>CURATED WITH DISTINCTION</span>
           <h2>Signature Collections</h2>
           <p>Discover the world of ELARVYN.</p>
         </div>
 
-        <div className="collection-grid">
-          <a
-            href="/products"
-            className="collection-card"
-            style={{
-              backgroundImage: `url(${imageUrl("photo-1617038220319-276d3cfab638")})`,
-            }}
+        {collections.length > 0 ? (
+          <div
+            className={`grid w-full gap-5 lg:gap-7 ${
+              collections.length === 1
+                ? "grid-cols-1"
+                : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+            }`}
           >
-            <div>
-              <h3>Éclat</h3>
-              <p>THE BRILLIANCE OF DIAMONDS</p>
-              Explore Collection →
-            </div>
-          </a>
+            {collections.map((collection) => {
+              const collectionImage = mediaUrl(collection.image);
 
-          <a
-            href="/products"
-            className="collection-card"
-            style={{
-              backgroundImage: `url(${imageUrl("photo-1599643478518-a784e5dc4c8f")})`,
-            }}
-          >
-            <div>
-              <h3>Éternelle</h3>
-              <p>TIMELESS GOLD CREATIONS</p>
-              Explore Collection →
-            </div>
-          </a>
+              return (
+                <a
+                  href={`/collections/${collection.slug}`}
+                  key={collection.id}
+                  className={`group relative flex w-full items-end overflow-hidden border-0 bg-[#241b14] bg-cover bg-center text-white shadow-xl transition-transform duration-500 hover:-translate-y-1 ${
+                    collections.length === 1
+                      ? "h-[clamp(440px,62svh,540px)] sm:h-[clamp(400px,56svh,560px)]"
+                      : "h-[clamp(370px,54svh,460px)] sm:h-[clamp(380px,48svh,480px)]"
+                  }`}
+                  style={{
+                    backgroundImage: `
+                      linear-gradient(
+                        0deg,
+                        rgba(0,0,0,.82) 0%,
+                        rgba(0,0,0,.25) 48%,
+                        rgba(0,0,0,.05) 100%
+                      ),
+                      url("${
+                        collectionImage ||
+                        imageUrl("photo-1617038220319-276d3cfab638")
+                      }")
+                    `,
+                  }}
+                >
+                  <div className="relative z-10 w-full p-5 sm:p-8 lg:p-10">
+                    <span className="mb-3 block text-[9px] tracking-[3px] text-[#e7d1a9]">
+                      ELARVYN SIGNATURE COLLECTION
+                    </span>
 
-          <a
-            href="/products"
-            className="collection-card"
-            style={{
-              backgroundImage: `url(${imageUrl("photo-1535632066927-ab7c9ab60908")})`,
-            }}
-          >
-            <div>
-              <h3>Essence</h3>
-              <p>BEAUTY IN EVERY DETAIL</p>
-              Explore Collection →
-            </div>
-          </a>
-        </div>
+                    <h3 className="mb-2 font-serif text-3xl font-normal sm:text-4xl lg:text-5xl">
+                      {collection.name}
+                    </h3>
+
+                    <p className="mb-5 max-w-xl text-xs leading-6 tracking-wide text-white/85 sm:text-sm">
+                      {collection.description ||
+                        "ELARVYN SIGNATURE CREATIONS"}
+                    </p>
+
+                    <span className="inline-block border-b border-[#c9a875] pb-2 text-[10px] tracking-[2px] text-[#e7d1a9] transition-colors duration-300 group-hover:border-white group-hover:text-white">
+                      EXPLORE COLLECTION →
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="py-12 text-center text-sm text-[#8d8173]">
+            Our signature collections are coming soon.
+          </p>
+        )}
       </section>
+
+
+
 
       {/* BRAND STORY */}
       <section className="story-section" id="story">
