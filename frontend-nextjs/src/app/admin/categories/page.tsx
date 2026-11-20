@@ -279,9 +279,12 @@ export default function CategoriesPage() {
                     resetForm();
                     setShowForm(true);
                 }}
-                className="bg-[#a17d43] px-6 py-3 text-xs font-semibold tracking-widest text-white transition hover:bg-[#211a14]"
+                className="group inline-flex items-center gap-2 bg-[#b58b48] px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white transition hover:bg-[#96713a]"
                 >
-                + ADD CATEGORY
+                <span className="inline-block text-base transition-transform duration-500 group-hover:rotate-180">
+                  +
+                </span>
+                ADD CATEGORY
                 </button>
             )}
 

@@ -404,7 +404,7 @@ export default function CampaignManagerPage() {
             <button
               type="button"
               onClick={() => router.push("/")}
-              className="border border-[#e0d8ca] bg-white px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[#625d54] transition hover:border-[#a17d43] hover:text-[#a17d43]"
+              className="inline-flex items-center gap-2 border border-[#e5dbcd] bg-white px-6 py-3 text-xs font-medium tracking-wider text-[#65594b] transition hover:border-[#b58b48] hover:text-[#96713a]"
             >
               View Store ↗
             </button>
@@ -423,9 +423,12 @@ export default function CampaignManagerPage() {
                 setError("");
                 setMessage("");
               }}
-              className="border border-[#b08a4a] bg-[#b08a4a] px-6 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white shadow-sm transition hover:border-[#29251f] hover:bg-[#29251f]"
+              className="group inline-flex items-center gap-2 bg-[#b58b48] px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white transition hover:bg-[#96713a]"
             >
-              {showForm ? "Close Form" : "+ Add Campaign"}
+              <span className="inline-block text-base transition-transform duration-500 group-hover:rotate-180">
+                +
+              </span>
+              {showForm ? "Close Form" : "Add Campaign"}
             </button>
           </div>
         </div>
@@ -438,7 +441,7 @@ export default function CampaignManagerPage() {
               className="border border-[#e9e4da] bg-white p-5 shadow-sm transition hover:border-[#c9a875] sm:p-6"
             >
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#928b7f]">
+                <p className="text-xs font-medium tracking-wide text-[#928b7f]">
                   {item.label}
                 </p>
 
@@ -463,7 +466,7 @@ export default function CampaignManagerPage() {
               setActiveSection("hero");
               cancelEdit();
             }}
-            className={`border px-7 py-4 text-xs font-bold uppercase tracking-[0.15em] transition ${
+            className={`border px-7 py-4 text-xs font-semibold tracking-[0.08em] transition ${
               activeSection === "hero"
                 ? "border-[#b08a4a] bg-[#b08a4a] text-white"
                 : "border-[#e0d8ca] bg-white text-[#625d54] hover:border-[#b08a4a]"
@@ -478,7 +481,7 @@ export default function CampaignManagerPage() {
               setActiveSection("promotional");
               cancelEdit();
             }}
-            className={`border px-7 py-4 text-xs font-bold uppercase tracking-[0.15em] transition ${
+            className={`border px-7 py-4 text-xs font-semibold tracking-[0.08em] transition ${
               activeSection === "promotional"
                 ? "border-[#b08a4a] bg-[#b08a4a] text-white"
                 : "border-[#e0d8ca] bg-white text-[#625d54] hover:border-[#b08a4a]"
@@ -764,9 +767,12 @@ export default function CampaignManagerPage() {
                   setError("Unable to refresh security token.");
                 });
               }}
-              className="text-left text-xs font-semibold uppercase tracking-wider text-[#a17d43] transition hover:text-[#29251f] sm:text-right"
+              className="group inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[#a17d43] transition hover:text-[#29251f] sm:text-right"
             >
-              ↻ Refresh Campaigns
+              <span className="inline-block transition-transform duration-500 group-hover:rotate-180">
+                ↻
+              </span>
+              Refresh Campaigns
             </button>
           </div>
 
@@ -837,8 +843,8 @@ export default function CampaignManagerPage() {
                       </td>
 
                       <td className="px-5 py-4">
-                        <span className="inline-flex bg-[#f6f1e7] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#a17d43]">
-                          {campaign.media_type}
+                        <span className="inline-flex bg-[#f6f1e7] px-3 py-1 text-[10px] font-semibold tracking-wide text-[#a17d43]">
+                          {campaign.media_type.charAt(0).toUpperCase() + campaign.media_type.slice(1)}
                         </span>
                       </td>
 
@@ -848,13 +854,13 @@ export default function CampaignManagerPage() {
 
                       <td className="px-5 py-4">
                         <span
-                          className={`inline-flex px-3 py-1 text-[10px] font-semibold uppercase tracking-wider ${
+                          className={`inline-flex px-3 py-1 text-[10px] font-semibold tracking-wide ${
                             campaign.status === "published"
                               ? "bg-[#edf4ed] text-[#4c7659]"
                               : "bg-[#f5f0e5] text-[#a17d43]"
                           }`}
                         >
-                          {campaign.status}
+                          {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
                         </span>
                       </td>
 
@@ -863,7 +869,7 @@ export default function CampaignManagerPage() {
                           <button
                             type="button"
                             onClick={() => editCampaign(campaign)}
-                            className="text-xs font-semibold uppercase tracking-wider text-[#a17d43] transition hover:text-[#29251f]"
+                            className="text-xs font-semibold tracking-wider text-[#a17d43] transition hover:text-[#29251f]"
                           >
                             Edit
                           </button>
@@ -871,7 +877,7 @@ export default function CampaignManagerPage() {
                           <button
                             type="button"
                             onClick={() => toggleCampaignStatus(campaign)}
-                            className="text-xs font-semibold uppercase tracking-wider text-[#625d54] transition hover:text-[#a17d43]"
+                            className="text-xs font-semibold tracking-wide text-[#625d54] transition hover:text-[#a17d43]"
                           >
                             {campaign.status === "published"
                               ? "Unpublish"
@@ -881,7 +887,7 @@ export default function CampaignManagerPage() {
                           <button
                             type="button"
                             onClick={() => deleteCampaign(campaign.id)}
-                            className="text-xs font-semibold uppercase tracking-wider text-red-600 transition hover:text-red-800"
+                            className="text-xs font-semibold tracking-wide text-red-600 transition hover:text-red-800"
                           >
                             Delete
                           </button>

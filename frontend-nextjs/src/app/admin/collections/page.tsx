@@ -314,9 +314,10 @@ export default function CollectionsPage() {
               setShowForm(true);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="bg-[#b38a4a] px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition hover:bg-[#96703a]"
+            className="group inline-flex items-center gap-2 bg-[#b58b48] px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white transition hover:bg-[#96713a]"
           >
-            + Create Collection
+            <span className="inline-block text-base transition-transform duration-500 group-hover:rotate-180">+</span>
+             Create Collection
           </button>
         </header>
 
@@ -334,9 +335,9 @@ export default function CollectionsPage() {
 
         <section className="mb-7 grid gap-4 sm:grid-cols-3">
           {[
-            ["TOTAL COLLECTIONS", collections.length],
-            ["ACTIVE COLLECTIONS", activeCount],
-            ["INACTIVE COLLECTIONS", inactiveCount],
+            ["Total Collections", collections.length],
+            ["Active Collections", activeCount],
+            ["Inactive Collections", inactiveCount],
           ].map(([label, value]) => (
             <div key={String(label)} className="border border-[#e8dfd2] bg-white p-5">
               <p className="text-[10px] font-semibold tracking-[0.18em] text-[#9a8975]">
@@ -495,14 +496,14 @@ export default function CollectionsPage() {
               <button
                 type="button"
                 onClick={resetForm}
-                className="border border-[#d9cdbb] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-[#65594b] hover:bg-[#faf7f1]"
+                className="border border-[#d9cdbb] px-6 py-3 text-xs font-semibold tracking-wider text-[#65594b] transition hover:bg-[#faf7f1]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="bg-[#b38a4a] px-7 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#96703a] disabled:opacity-60"
+                className="bg-[#b38a4a] px-7 py-3 text-xs font-semibold tracking-wider text-white transition hover:bg-[#96703a] disabled:opacity-60"
               >
                 {saving ? "Saving..." : editingId ? "Update Collection" : "Save Collection"}
               </button>
@@ -572,7 +573,8 @@ export default function CollectionsPage() {
                       <td className="px-5 py-4 text-sm">{item.products?.length ?? "—"}</td>
                       <td className="px-5 py-4 text-sm">{item.sort_order}</td>
                       <td className="px-5 py-4">
-                        <span className={`inline-block px-2.5 py-1 text-[10px] font-semibold uppercase ${
+                        <span
+                        className={`inline-block px-2.5 py-1 text-[10px] font-semibold capitalize ${
                           item.status === "active"
                             ? "bg-green-50 text-green-700"
                             : "bg-[#f2eee8] text-[#82766a]"
@@ -582,11 +584,18 @@ export default function CollectionsPage() {
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex justify-end gap-4 text-xs font-semibold">
-                          <button onClick={() => void editCollection(item)} className="text-[#9b743d] hover:underline">
-                            EDIT
+                          <button
+                            onClick={() => void editCollection(item)}
+                            className="text-[#9b743d] transition hover:underline"
+                          >
+                            Edit
                           </button>
-                          <button onClick={() => void deleteCollection(item)} className="text-red-600 hover:underline">
-                            DELETE
+
+                          <button
+                            onClick={() => void deleteCollection(item)}
+                            className="text-red-600 transition hover:underline"
+                          >
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -599,7 +608,7 @@ export default function CollectionsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eee7dd] px-5 py-4 text-[10px] text-[#958878]">
             <span>ELARVYN · Fine Jewellery House</span>
-            <button onClick={() => void loadData()} className="font-semibold uppercase tracking-wider text-[#a47a3d] hover:underline">
+            <button onClick={() => void loadData()} className="font-semibold tracking-wider text-[#a47a3d] transition hover:underline">
               ↻ Refresh Collections
             </button>
           </div>

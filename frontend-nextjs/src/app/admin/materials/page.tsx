@@ -265,9 +265,12 @@ export default function MaterialsPage() {
                 setMessage("");
                 setShowForm(true);
               }}
-              className="rounded-lg bg-[#b18a4a] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#96713a]"
+              className="group inline-flex items-center gap-2 bg-[#b58b48] px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white transition hover:bg-[#96713a]"
             >
-              + Add Material
+              <span className="inline-block text-base transition-transform duration-500 group-hover:rotate-180">
+                + 
+              </span>
+              Add Material
             </button>
           </div>
         </div>

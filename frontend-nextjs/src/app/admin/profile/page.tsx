@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 
 type Admin = {
   id: number;
@@ -31,6 +32,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 export default function AdminProfilePage() {
+  const router = useRouter();
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [name, setName] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
@@ -193,7 +195,7 @@ export default function AdminProfilePage() {
         <div className="mx-auto max-w-3xl rounded-2xl border border-red-200 bg-white p-8">
           <p className="font-medium text-red-700">{error}</p>
           <button
-            onClick={loadProfile}
+            onClick={() => router.replace("/admin/login")}
             className="mt-5 rounded-lg bg-[#211a14] px-5 py-3 text-sm text-white hover:bg-[#493726]"
           >
             Try Again

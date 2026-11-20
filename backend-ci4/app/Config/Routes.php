@@ -73,6 +73,100 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->put('materials/(:num)', 'Api\Admin\MaterialController::update/$1', ['filter' => ['csrf', 'adminauth']]);
     $routes->delete('materials/(:num)', 'Api\Admin\MaterialController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
 
+
+    // ==========================================
+    // COUPONS MANAGEMENT
+    // ==========================================
+
+    $routes->get(
+        'coupons',
+        'Api\Admin\CouponController::index',
+        ['filter' => 'adminauth']
+    );
+
+    $routes->get(
+        'coupons/(:num)',
+        'Api\Admin\CouponController::show/$1',
+        ['filter' => 'adminauth']
+    );
+
+    $routes->post(
+        'coupons',
+        'Api\Admin\CouponController::create',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->put(
+        'coupons/(:num)',
+        'Api\Admin\CouponController::update/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->delete(
+        'coupons/(:num)',
+        'Api\Admin\CouponController::delete/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->patch(
+        'coupons/(:num)/status',
+        'Api\Admin\CouponController::updateStatus/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+
+        // ==========================================
+    // PAYMENT MANAGEMENT
+    // ==========================================
+
+    // PAYMENT VERIFICATION
+    $routes->get('payments', 'Api\\Admin\\PaymentManagementController::index', ['filter' => 'adminauth']);
+    $routes->get('payments/(:num)', 'Api\\Admin\\PaymentManagementController::show/$1', ['filter' => 'adminauth']);
+    $routes->get('payments/(:num)/proof', 'Api\\Admin\\PaymentManagementController::paymentProof/$1', ['filter' => 'adminauth']);
+    $routes->post('payments/(:num)/approve', 'Api\\Admin\\PaymentManagementController::approve/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->post('payments/(:num)/reject', 'Api\\Admin\\PaymentManagementController::reject/$1', ['filter' => ['csrf', 'adminauth']]);
+
+    // UPI SETTINGS
+    $routes->get('payments/upi-settings', 'Api\\Admin\\PaymentManagementController::getUpiSettings', ['filter' => 'adminauth']);
+    $routes->put('payments/upi-settings', 'Api\\Admin\\PaymentManagementController::saveUpiSettings', ['filter' => ['csrf', 'adminauth']]);
+    $routes->patch('payments/upi-settings/status', 'Api\\Admin\\PaymentManagementController::updateUpiStatus', ['filter' => ['csrf', 'adminauth']]);
+
+    // QR CODE MANAGEMENT
+    $routes->get('payments/qr-codes', 'Api\\Admin\\PaymentManagementController::qrIndex', ['filter' => 'adminauth']);
+    $routes->post('payments/qr-codes', 'Api\\Admin\\PaymentManagementController::uploadQr', ['filter' => ['csrf', 'adminauth']]);
+    $routes->get('payments/qr-codes/(:num)/preview', 'Api\\Admin\\PaymentManagementController::previewQr/$1', ['filter' => 'adminauth']);
+    $routes->put('payments/qr-codes/(:num)', 'Api\\Admin\\PaymentManagementController::updateQr/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->post('payments/qr-codes/(:num)/image', 'Api\\Admin\\PaymentManagementController::replaceQrImage/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->patch('payments/qr-codes/(:num)/status', 'Api\\Admin\\PaymentManagementController::updateQrStatus/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->patch('payments/qr-codes/(:num)/primary', 'Api\\Admin\\PaymentManagementController::setPrimaryQr/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->delete('payments/qr-codes/(:num)', 'Api\\Admin\\PaymentManagementController::deleteQr/$1', ['filter' => ['csrf', 'adminauth']]);
+
+    // BANK ACCOUNTS
+    $routes->get('payments/bank-accounts', 'Api\\Admin\\PaymentManagementController::bankAccounts', ['filter' => 'adminauth']);
+    $routes->post('payments/bank-accounts', 'Api\\Admin\\PaymentManagementController::saveBankAccount', ['filter' => ['csrf', 'adminauth']]);
+    $routes->delete('payments/bank-accounts/(:num)', 'Api\\Admin\\PaymentManagementController::deleteBankAccount/$1', ['filter' => ['csrf', 'adminauth']]);
+
+    // PAYMENT CORS PREFLIGHT
+    $routes->options('payments', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/(:num)/proof', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/(:num)/approve', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/(:num)/reject', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('payments/upi-settings', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/upi-settings/status', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('payments/qr-codes', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/qr-codes/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/qr-codes/(:num)/preview', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/qr-codes/(:num)/image', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/qr-codes/(:num)/status', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/qr-codes/(:num)/primary', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('payments/bank-accounts', static fn () => service('response')->setStatusCode(204));
+    $routes->options('payments/bank-accounts/(:num)', static fn () => service('response')->setStatusCode(204));
+
+
     // INVENTORY
     $routes->get('inventory', 'Api\Admin\InventoryController::index', ['filter' => 'adminauth']);
     $routes->post('inventory/adjust', 'Api\Admin\InventoryController::adjust', ['filter' => ['csrf', 'adminauth']]);
@@ -191,6 +285,24 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
 
     $routes->options('materials', static fn () => service('response')->setStatusCode(204));
     $routes->options('materials/(:num)', static fn () => service('response')->setStatusCode(204));
+
+
+    // COUPONS OPTIONS
+    $routes->options(
+        'coupons',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'coupons/(:num)',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'coupons/(:num)/status',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
 
     $routes->options('inventory', static fn () => service('response')->setStatusCode(204));
     $routes->options('inventory/adjust', static fn () => service('response')->setStatusCode(204));
