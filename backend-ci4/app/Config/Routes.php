@@ -43,6 +43,20 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     'Api\Admin\DashboardController::summary',
         ['filter' => 'adminauth']
     );
+
+
+    // ANALYTICS
+    $routes->get(
+        'analytics/overview',
+        'Api\Admin\AnalyticsController::overview',
+        ['filter' => 'adminauth']
+    );
+
+    // ANALYTICS OPTIONS
+    $routes->options(
+        'analytics/overview',
+        static fn () => service('response')->setStatusCode(204)
+    );
     
     // PRODUCTS
     $routes->get('products', 'Api\Admin\ProductController::index', ['filter' => 'adminauth']);
@@ -182,6 +196,53 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     // CUSTOMERS
     $routes->get('customers', 'Api\Admin\CustomerController::index', ['filter' => 'adminauth']);
     $routes->get('customers/(:num)', 'Api\Admin\CustomerController::show/$1', ['filter' => 'adminauth']);
+
+
+
+    // ==========================================
+    // PRODUCT REVIEWS MANAGEMENT
+    // ==========================================
+
+    $routes->get(
+        'reviews',
+        'Api\Admin\ReviewController::index',
+        ['filter' => 'adminauth']
+    );
+
+    $routes->get(
+        'reviews/(:num)',
+        'Api\Admin\ReviewController::show/$1',
+        ['filter' => 'adminauth']
+    );
+
+    $routes->patch(
+        'reviews/(:num)/status',
+        'Api\Admin\ReviewController::updateStatus/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    $routes->delete(
+        'reviews/(:num)',
+        'Api\Admin\ReviewController::delete/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    // REVIEWS OPTIONS
+    $routes->options(
+        'reviews',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'reviews/(:num)',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'reviews/(:num)/status',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
 
     // HOMEPAGE CAMPAIGNS
     $routes->get(

@@ -1,7 +1,6 @@
 import Header from "@/components/Header";
 import CampaignSlider from "@/components/CampaignSlider";
 
-
 export const dynamic = "force-dynamic";
 
 const API_BASE_URL =
@@ -73,7 +72,7 @@ const categoryImages: Record<string, string> = {
 };
 
 const imageUrl = (id: string) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=85`;
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1000&q=85`;
 
 function mediaUrl(path?: string | null) {
   if (!path) return "";
@@ -153,51 +152,65 @@ function formatPrice(price: string | number) {
   return `₹${Number(price).toLocaleString("en-IN")}`;
 }
 
+/* PRODUCT CARD */
+
 function ProductCard({ product }: { product: Product }) {
   const productImage = mediaUrl(product.featured_image);
+  const hasDiscount =
+    Number(product.compare_at_price) > Number(product.price);
 
   return (
     <a
       href={`/products/${product.slug}`}
-      className="product-card"
-      key={product.id}
+      className="group block min-w-0 text-[#29251f]"
     >
-      <div
-        className="product-image"
-        style={{
-          backgroundImage: productImage
-            ? `url("${productImage}")`
-            : `url("${imageUrl("photo-1605100804763-247f67b3557e")}")`,
-        }}
-      />
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#eee9df]">
+        <div
+          className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105"
+          style={{
+            backgroundImage: `url("${productImage || imageUrl(
+              "photo-1605100804763-247f67b3557e"
+            )}")`,
+          }}
+        />
 
-      <div className="product-info">
-        <h3>{product.name}</h3>
-
-        <p>{product.material || product.category || "Fine Jewellery"}</p>
-
-        <div className="product-price">
-          {formatPrice(product.price)}
-        </div>
-
-        {Number(product.compare_at_price) > Number(product.price) && (
-          <span
-            style={{
-              color: "#998b79",
-              fontSize: "12px",
-              textDecoration: "line-through",
-              marginLeft: "8px",
-            }}
-          >
-            {formatPrice(product.compare_at_price || 0)}
+        {hasDiscount && (
+          <span className="absolute left-3 top-3 bg-[#17120e] px-3 py-1.5 text-[11px] font-medium tracking-wide text-white">
+            SPECIAL PRICE
           </span>
         )}
+
+        <div className="absolute inset-x-0 bottom-0 translate-y-full bg-[#17120e]/85 py-3 text-center text-xs font-medium tracking-[0.14em] text-white transition-transform duration-300 group-hover:translate-y-0">
+          VIEW PRODUCT
+        </div>
+      </div>
+
+      <div className="pt-4">
+        <h3 className="text-[15px] font-medium leading-snug text-[#29251f]">
+          {product.name}
+        </h3>
+
+        <p className="mt-1.5 text-sm leading-relaxed text-[#81766a]">
+          {product.material || product.category || "Fine Jewellery"}
+        </p>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-[15px] font-semibold text-[#29251f]">
+            {formatPrice(product.price)}
+          </span>
+
+          {hasDiscount && (
+            <span className="text-[13px] text-[#998b79] line-through">
+              {formatPrice(product.compare_at_price || 0)}
+            </span>
+          )}
+        </div>
       </div>
     </a>
   );
 }
 
-
+/* PROMOTIONAL CAMPAIGNS */
 
 function PromotionalCampaignSection({
   campaigns,
@@ -209,39 +222,17 @@ function PromotionalCampaignSection({
   return (
     <section
       aria-label="Promotional campaigns"
-      style={{
-        width: "100%",
-        background: "#171512",
-        padding: "0",
-        display: "flex",
-        flexDirection: "column",
-        gap: "0",
-      }}
+      className="flex w-full flex-col gap-0 bg-[#17120e]"
     >
-      {campaigns.map((campaign, index) => {
+      {campaigns.map((campaign) => {
         const media = mediaUrl(campaign.video_url);
         const poster = mediaUrl(campaign.poster_image);
         const mobileVideo = mediaUrl(campaign.mobile_video_url);
 
         return (
-          // <article
-          //   key={campaign.id}
-          //   style={{
-          //     position: "relative",
-          //     width: "100%",
-          //     height: "calc(100svh - 90px)",
-          //     minHeight: "560px",
-          //     maxHeight: "950px",
-              
-          //     overflow: "hidden",
-          //     background: "#211c17",
-          //     marginBottom:"0",
-                
-          //   }}
-          // >
           <article
             key={campaign.id}
-            className="relative h-[100svh] min-h-[100svh] w-full overflow-hidden bg-[#211c17]"
+            className="relative min-h-[480px] h-[75svh] max-h-[850px] w-full overflow-hidden bg-[#211c17] sm:h-[80svh]"
           >
             {campaign.media_type === "video" && media ? (
               <video
@@ -251,13 +242,7 @@ function PromotionalCampaignSection({
                 playsInline
                 preload="metadata"
                 poster={poster || undefined}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                }}
+                className="absolute inset-0 h-full w-full object-cover"
               >
                 {mobileVideo && (
                   <source
@@ -273,78 +258,29 @@ function PromotionalCampaignSection({
                 src={media || poster}
                 alt={campaign.title}
                 loading="lazy"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                }}
+                className="absolute inset-0 h-full w-full object-cover"
               />
             ) : null}
 
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  "linear-gradient(90deg, rgba(0,0,0,.65), rgba(0,0,0,.08))",
-              }}
-            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/25 to-transparent" />
 
-            <div
-              style={{
-                position: "relative",
-                zIndex: 2,
-                height: "100%",
-                maxWidth: "1500px",
-                margin: "0 auto",
-                padding: "clamp(25px, 7vw, 100px)",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-                alignItems: "flex-start",
-                color: "#fff",
-              }}
-            >
-              <span
-                style={{
-                  color: "#e2c58e",
-                  fontSize: "11px",
-                  letterSpacing: "3px",
-                  marginBottom: "18px",
-                }}
-              >
+            <div className="relative z-10 mx-auto flex h-full max-w-[1500px] flex-col items-start justify-center px-6 py-16 text-white sm:px-10 lg:px-24">
+              <span className="mb-5 text-[11px] font-semibold tracking-[0.2em] text-[#e7d1a9] sm:text-xs">
                 ELARVYN EXCLUSIVE
               </span>
 
-              <h2
-                style={{
-                  fontFamily: "Georgia, serif",
-                  fontSize: "clamp(32px, 5vw, 68px)",
-                  fontWeight: 400,
-                  lineHeight: 1.15,
-                  maxWidth: "750px",
-                  margin: "0 0 18px",
-                }}
-              >
+              <h2 className="mb-5 max-w-[750px] font-serif text-[clamp(34px,5vw,68px)] font-normal leading-[1.15]">
                 {campaign.title}
               </h2>
 
               {campaign.subtitle && (
-                <p style={{ fontSize: "clamp(14px, 1.5vw, 18px)" }}>
+                <p className="mb-3 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
                   {campaign.subtitle}
                 </p>
               )}
 
               {campaign.description && (
-                <p
-                  style={{
-                    maxWidth: "550px",
-                    lineHeight: 1.8,
-                    fontSize: "14px",
-                  }}
-                >
+                <p className="max-w-[550px] text-sm leading-7 text-white/80 sm:text-[15px]">
                   {campaign.description}
                 </p>
               )}
@@ -352,8 +288,7 @@ function PromotionalCampaignSection({
               {campaign.button_text && campaign.button_url && (
                 <a
                   href={campaign.button_url}
-                  className="outline-button"
-                  style={{ marginTop: "20px" }}
+                  className="mt-7 inline-flex min-h-12 items-center justify-center border border-[#e7d1a9] px-7 py-3 text-xs font-semibold tracking-[0.15em] text-white transition-all duration-300 hover:bg-[#e7d1a9] hover:text-[#17120e]"
                 >
                   {campaign.button_text} →
                 </a>
@@ -366,6 +301,87 @@ function PromotionalCampaignSection({
   );
 }
 
+/* SECTION HEADING */
+
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  light = false,
+}: {
+  eyebrow: string;
+  title: string;
+  description?: string;
+  light?: boolean;
+}) {
+  return (
+    <div className="mx-auto mb-9 max-w-3xl px-2 text-center sm:mb-12">
+      <span className="mb-3 block text-[11px] font-semibold tracking-[0.2em] text-[#a17d43]">
+        {eyebrow}
+      </span>
+
+      <h2
+        className={`font-serif text-[clamp(29px,3.4vw,40px)] font-normal leading-tight ${
+          light ? "text-[#f6f1e9]" : "text-[#29251f]"
+        }`}
+      >
+        {title}
+      </h2>
+
+      {description && (
+        <p
+          className={`mt-3 text-sm leading-7 sm:text-[15px] ${
+            light ? "text-[#c9bca9]" : "text-[#81766a]"
+          }`}
+        >
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* GENDER COLLECTION */
+
+function GenderCollectionCard({
+  title,
+  eyebrow,
+  image,
+}: {
+  title: string;
+  eyebrow: string;
+  image: string;
+}) {
+  return (
+    <a
+      href="/products"
+      className="group relative flex min-h-[380px] aspect-[4/5] items-end justify-center overflow-hidden bg-[#241b14] p-6 text-center text-white sm:p-9"
+      style={{
+        backgroundImage: `linear-gradient(0deg, rgba(0,0,0,.78), rgba(0,0,0,.04) 75%), url("${imageUrl(
+          image
+        )}")`,
+        backgroundPosition: "center",
+        backgroundSize: "cover",
+      }}
+    >
+      <div className="relative z-10 pb-3 transition-transform duration-500 group-hover:-translate-y-2">
+        <span className="text-[11px] font-semibold tracking-[0.18em] text-[#e7d1a9]">
+          {eyebrow}
+        </span>
+
+        <h3 className="my-3 font-serif text-[clamp(32px,4vw,42px)] font-normal">
+          {title}
+        </h3>
+
+        <span className="inline-block border-b border-[#e7d1a9] pb-2 text-xs font-medium tracking-[0.16em]">
+          EXPLORE COLLECTION →
+        </span>
+      </div>
+    </a>
+  );
+}
+
+/* HOMEPAGE */
 
 export default async function Home() {
   const [campaigns, allProducts, collections] = await Promise.all([
@@ -374,7 +390,6 @@ export default async function Home() {
     getCollections(),
   ]);
 
-  // Keep Hero and Promotional campaigns separate.
   const heroCampaigns = campaigns.filter(
     (campaign) => campaign.placement === "hero"
   );
@@ -421,186 +436,157 @@ export default async function Home() {
   );
 
   return (
-    <main>
+    <main className="min-h-screen overflow-x-hidden bg-[#f6f1e9] font-sans text-[#17120e]">
       <Header />
 
-      {/* DYNAMIC HERO AND PROMOTIONAL CAMPAIGNS */}
+      {/* HERO CAMPAIGNS */}
       <CampaignSlider campaigns={heroCampaigns} />
 
-      {/* DYNAMIC PROMOTIONAL CAMPAIGNS */}
+      {/* PROMOTIONAL CAMPAIGNS */}
       <PromotionalCampaignSection campaigns={promotionalCampaigns} />
 
-      {/* FOR HIM AND FOR HER */}
-      <section
-        style={{
-          padding: "clamp(40px, 6vw, 85px) clamp(16px, 5vw, 75px)",
-          background: "#f7f3ec",
-        }}
-      >
-        <div className="section-heading">
-          <span>DISCOVER YOUR STYLE</span>
-          <h2>Jewellery for Every Story</h2>
-          <p>Explore timeless expressions of elegance.</p>
-        </div>
+      {/* FOR HIM / FOR HER */}
+      <section className="bg-[#f7f3ec] px-4 py-14 sm:px-8 sm:py-20 lg:px-[5.5%] lg:py-24">
+        <SectionHeading
+          eyebrow="DISCOVER YOUR STYLE"
+          title="Jewellery for Every Story"
+          description="Explore timeless expressions of elegance."
+        />
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-            gap: "24px",
-            maxWidth: "1500px",
-            margin: "0 auto",
-          }}
-        >
-          <a
-            href="/products"
-            style={{
-              minHeight: "380px",
-              aspectRatio: "4 / 5",
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
-              padding: "35px 15px",
-              color: "#fff",
-              textAlign: "center",
-              textDecoration: "none",
-              backgroundImage: `linear-gradient(transparent, rgba(0,0,0,.75)), url(${imageUrl("photo-1617038220319-276d3cfab638")})`,
-              backgroundPosition: "center",
-              backgroundSize: "cover",
-            }}
-          >
-            <div>
-              <span>THE MODERN GENTLEMAN</span>
-              <h2 style={{ fontFamily: "Georgia, serif", fontSize: "42px" }}>
-                For Him
-              </h2>
-              EXPLORE COLLECTION →
-            </div>
-          </a>
+        <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-7">
+          <GenderCollectionCard
+            title="For Him"
+            eyebrow="THE MODERN GENTLEMAN"
+            image="photo-1617038220319-276d3cfab638"
+          />
 
-          <a
-            href="/products"
-            style={{
-              minHeight: "380px",
-              aspectRatio: "4 / 5",
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
-              padding: "35px 15px",
-              color: "#fff",
-              textAlign: "center",
-              textDecoration: "none",
-              backgroundImage: `linear-gradient(transparent, rgba(0,0,0,.75)), url(${imageUrl("photo-1599643478518-a784e5dc4c8f")})`,
-              backgroundPosition: "center",
-              backgroundSize: "cover",
-            }}
-          >
-            <div>
-              <span>ELEGANCE REDEFINED</span>
-              <h2 style={{ fontFamily: "Georgia, serif", fontSize: "42px" }}>
-                For Her
-              </h2>
-              EXPLORE COLLECTION →
-            </div>
-          </a>
+          <GenderCollectionCard
+            title="For Her"
+            eyebrow="ELEGANCE REDEFINED"
+            image="photo-1599643478518-a784e5dc4c8f"
+          />
         </div>
       </section>
 
-      {/* DYNAMIC SHOP BY CATEGORY */}
-      <section className="section" id="categories">
-        <div className="section-heading">
-          <span>EXPLORE OUR WORLD</span>
-          <h2>Shop by Category</h2>
-          <p>Discover pieces that become a part of your story.</p>
-        </div>
+      {/* SHOP BY CATEGORY */}
+      <section
+        className="bg-[#f6f1e9] px-4 py-14 sm:px-8 sm:py-20 lg:px-[5.5%] lg:py-24"
+        id="categories"
+      >
+        <SectionHeading
+          eyebrow="EXPLORE OUR WORLD"
+          title="Shop by Category"
+          description="Discover pieces that become a part of your story."
+        />
 
-        <div className="category-grid">
-          {categories.map((category) => (
-            <a
-              href={`/products?category=${encodeURIComponent(category.name)}`}
-              className="category-card"
-              key={category.name}
-            >
-              <div
-                className="category-image"
-                style={{
-                  backgroundImage: `url(${imageUrl(category.image)})`,
-                }}
-              />
-              <h3>{category.name}</h3>
-            </a>
-          ))}
-        </div>
+        {categories.length > 0 ? (
+          <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-6 lg:grid-cols-6">
+            {categories.map((category) => (
+              <a
+                href={`/products?category=${encodeURIComponent(category.name)}`}
+                className="group block text-center"
+                key={category.name}
+              >
+                <div className="aspect-[4/5] overflow-hidden bg-[#eee9df]">
+                  <div
+                    className="h-full w-full bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                    style={{
+                      backgroundImage: `url("${imageUrl(category.image)}")`,
+                    }}
+                  />
+                </div>
 
-        {categories.length === 0 && (
-          <p style={{ textAlign: "center", color: "#81766a" }}>
+                <h3 className="mt-4 text-[13px] font-semibold tracking-[0.12em] text-[#29251f] transition-colors group-hover:text-[#a17d43] sm:text-sm">
+                  {category.name}
+                </h3>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sm text-[#81766a]">
             Jewellery categories will appear here soon.
           </p>
         )}
       </section>
 
-      
+      {/* NEW ARRIVALS */}
+      <section
+        className="bg-[#eee7dc] px-4 py-14 sm:px-8 sm:py-20 lg:px-[5.5%] lg:py-24"
+        id="new-arrivals"
+      >
+        <SectionHeading
+          eyebrow="JUST ARRIVED"
+          title="New Arrivals"
+          description="New expressions of timeless elegance."
+        />
 
-      {/* DYNAMIC NEW ARRIVALS */}
-      <section className="section products-section" id="new-arrivals">
-        <div className="section-heading">
-          <span>JUST ARRIVED</span>
-          <h2>New Arrivals</h2>
-          <p>New expressions of timeless elegance.</p>
-        </div>
-
-        <div className="product-grid">
-          {newArrivals.map((product) => (
-            <ProductCard product={product} key={product.id} />
-          ))}
-        </div>
-
-        {newArrivals.length === 0 && (
-          <p style={{ textAlign: "center" }}>
+        {newArrivals.length > 0 ? (
+          <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-x-4 gap-y-8 sm:gap-6 lg:grid-cols-4 lg:gap-7">
+            {newArrivals.map((product) => (
+              <ProductCard product={product} key={product.id} />
+            ))}
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sm text-[#81766a]">
             New arrivals coming soon.
           </p>
         )}
 
-        <div style={{ textAlign: "center", marginTop: "35px" }}>
-          <a href="/products" className="outline-button">
+        <div className="mt-10 text-center sm:mt-12">
+          <a
+            href="/products"
+            className="inline-flex min-h-12 items-center justify-center border border-[#29251f] bg-[#211912] px-7 py-3 text-xs font-semibold tracking-[0.14em] text-[#f6f1e9] transition-all duration-300 hover:border-[#c9a875] hover:bg-[#c9a875] hover:text-[#17120e]"
+          >
             VIEW ALL JEWELLERY →
           </a>
         </div>
       </section>
 
-      {/* DYNAMIC FEATURED PRODUCTS */}
-      <section className="section">
-        <div className="section-heading">
-          <span>THE MOST LOVED</span>
-          <h2>Our Best Sellers</h2>
-          <p>Exceptional creations, cherished forever.</p>
-        </div>
+      {/* BEST SELLERS */}
+      <section className="bg-[#f6f1e9] px-4 py-14 sm:px-8 sm:py-20 lg:px-[5.5%] lg:py-24">
+        <SectionHeading
+          eyebrow="THE MOST LOVED"
+          title="Our Best Sellers"
+          description="Exceptional creations, cherished forever."
+        />
 
-        <div className="product-grid">
-          {bestSellers.map((product) => (
-            <ProductCard product={product} key={product.id} />
-          ))}
+        {bestSellers.length > 0 ? (
+          <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-x-4 gap-y-8 sm:gap-6 lg:grid-cols-4 lg:gap-7">
+            {bestSellers.map((product) => (
+              <ProductCard product={product} key={product.id} />
+            ))}
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sm text-[#81766a]">
+            Our best sellers will appear here soon.
+          </p>
+        )}
+
+        <div className="mt-10 text-center">
+          <a
+            href="/products"
+            className="inline-flex min-h-12 items-center justify-center border border-[#29251f] px-7 py-3 text-xs font-semibold tracking-[0.14em] text-[#29251f] transition-colors duration-300 hover:bg-[#29251f] hover:text-white"
+          >
+            EXPLORE ALL PRODUCTS →
+          </a>
         </div>
       </section>
 
-      
-      
-      
-      {/* DYNAMIC SIGNATURE COLLECTIONS */}
+      {/* SIGNATURE COLLECTIONS */}
       <section
         id="collections"
-        className="relative flex min-h-[calc(100svh-80px)] flex-col justify-center overflow-hidden bg-[#17120e] px-0 py-6 text-[#f6f1e9] sm:px-6 sm:py-8 lg:px-[5.5%]"
+        className="bg-[#17120e] px-4 py-16 text-[#f6f1e9] sm:px-8 sm:py-20 lg:px-[5.5%] lg:py-24"
       >
-        <div className="section-heading mb-6 px-4 text-center md:mb-8">
-          <span>CURATED WITH DISTINCTION</span>
-          <h2>Signature Collections</h2>
-          <p>Discover the world of ELARVYN.</p>
-        </div>
+        <SectionHeading
+          eyebrow="CURATED WITH DISTINCTION"
+          title="Signature Collections"
+          description="Discover the world of ELARVYN."
+          light
+        />
 
         {collections.length > 0 ? (
           <div
-            className={`grid w-full gap-5 lg:gap-7 ${
+            className={`mx-auto grid w-full max-w-[1500px] gap-5 lg:gap-7 ${
               collections.length === 1
                 ? "grid-cols-1"
                 : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
@@ -613,10 +599,10 @@ export default async function Home() {
                 <a
                   href={`/collections/${collection.slug}`}
                   key={collection.id}
-                  className={`group relative flex w-full items-end overflow-hidden border-0 bg-[#241b14] bg-cover bg-center text-white shadow-xl transition-transform duration-500 hover:-translate-y-1 ${
+                  className={`group relative flex w-full items-end overflow-hidden bg-[#241b14] bg-cover bg-center text-white shadow-xl transition-transform duration-500 hover:-translate-y-1 ${
                     collections.length === 1
-                      ? "h-[clamp(440px,62svh,540px)] sm:h-[clamp(400px,56svh,560px)]"
-                      : "h-[clamp(370px,54svh,460px)] sm:h-[clamp(380px,48svh,480px)]"
+                      ? "h-[clamp(400px,62svh,560px)]"
+                      : "h-[clamp(370px,54svh,480px)]"
                   }`}
                   style={{
                     backgroundImage: `
@@ -633,21 +619,21 @@ export default async function Home() {
                     `,
                   }}
                 >
-                  <div className="relative z-10 w-full p-5 sm:p-8 lg:p-10">
-                    <span className="mb-3 block text-[9px] tracking-[3px] text-[#e7d1a9]">
+                  <div className="relative z-10 w-full p-6 sm:p-8 lg:p-10">
+                    <span className="mb-3 block text-[11px] font-semibold tracking-[0.16em] text-[#e7d1a9]">
                       ELARVYN SIGNATURE COLLECTION
                     </span>
 
-                    <h3 className="mb-2 font-serif text-3xl font-normal sm:text-4xl lg:text-5xl">
+                    <h3 className="mb-3 font-serif text-3xl font-normal leading-tight sm:text-4xl">
                       {collection.name}
                     </h3>
 
-                    <p className="mb-5 max-w-xl text-xs leading-6 tracking-wide text-white/85 sm:text-sm">
+                    <p className="mb-6 max-w-xl text-sm leading-6 text-white/85">
                       {collection.description ||
                         "ELARVYN SIGNATURE CREATIONS"}
                     </p>
 
-                    <span className="inline-block border-b border-[#c9a875] pb-2 text-[10px] tracking-[2px] text-[#e7d1a9] transition-colors duration-300 group-hover:border-white group-hover:text-white">
+                    <span className="inline-block border-b border-[#c9a875] pb-2 text-xs font-semibold tracking-[0.14em] text-[#e7d1a9] transition-colors duration-300 group-hover:border-white group-hover:text-white">
                       EXPLORE COLLECTION →
                     </span>
                   </div>
@@ -656,70 +642,114 @@ export default async function Home() {
             })}
           </div>
         ) : (
-          <p className="py-12 text-center text-sm text-[#8d8173]">
+          <p className="py-12 text-center text-sm text-[#c9bca9]">
             Our signature collections are coming soon.
           </p>
         )}
       </section>
 
-
-
-
       {/* BRAND STORY */}
-      <section className="story-section" id="story">
-        <span className="eyebrow">THE HOUSE OF ELARVYN</span>
+      <section
+        className="bg-[#f6f1e9] px-5 py-20 text-center sm:px-10 sm:py-24 lg:px-[18%] lg:py-28"
+        id="story"
+      >
+        <span className="mb-5 block text-[11px] font-semibold tracking-[0.2em] text-[#a17d43]">
+          THE HOUSE OF ELARVYN
+        </span>
 
-        <h2>
+        <h2 className="font-serif text-[clamp(32px,4.5vw,50px)] font-normal leading-[1.2] text-[#29251f]">
           Beauty fades.
           <br />
           True elegance is eternal.
         </h2>
 
-        <p>
+        <p className="mx-auto mt-7 max-w-2xl text-sm leading-8 text-[#766a5e] sm:text-[15px]">
           At ELARVYN, every creation is an expression of individuality,
           craftsmanship and timeless beauty. Jewellery is more than
           an ornament. It is a story, a memory and an heirloom.
         </p>
 
-        <a href="/about" className="outline-button">
-          Discover Our Story →
+        <a
+          href="/about"
+          className="mt-9 inline-flex min-h-12 items-center justify-center border border-[#29251f] bg-[#211912] px-7 py-3 text-xs font-semibold tracking-[0.14em] text-[#f6f1e9] transition-all duration-300 hover:border-[#c9a875] hover:bg-[#c9a875] hover:text-[#17120e]"
+        >
+          DISCOVER OUR STORY →
         </a>
       </section>
 
       {/* FOOTER */}
-      <footer className="site-footer">
-        <div className="footer-top">
-          <div>
-            <a href="/" className="brand">
-              ELARVYN
-              <small>FINE JEWELLERY HOUSE</small>
+      <footer className="bg-[#120e0b] px-5 pb-7 pt-14 text-[#e8dfd2] sm:px-8 sm:pt-16 lg:px-[5.5%]">
+        <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:gap-10">
+          <div className="col-span-2 lg:col-span-1">
+            <a href="/" className="inline-block">
+              <span className="block font-serif text-3xl tracking-[0.2em] text-[#e7d1a9]">
+                ELARVYN
+              </span>
+              <span className="mt-2 block text-center text-[10px] tracking-[0.23em] text-[#c9a875]">
+                FINE JEWELLERY HOUSE
+              </span>
             </a>
-            <p>TIMELESS BY DESIGN. ETERNAL BY NATURE.</p>
+
+            <p className="mt-6 text-xs leading-7 tracking-[0.1em] text-[#b7a99a]">
+              TIMELESS BY DESIGN.
+              <br />
+              ETERNAL BY NATURE.
+            </p>
           </div>
 
           <div>
-            <h4>EXPLORE</h4>
-            <a href="/products">All Jewellery</a>
-            <a href="#collections">Collections</a>
-            <a href="#new-arrivals">New Arrivals</a>
+            <h4 className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#e7d1a9]">
+              EXPLORE
+            </h4>
+            <div className="space-y-3">
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="/products">
+                All Jewellery
+              </a>
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="#collections">
+                Collections
+              </a>
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="#new-arrivals">
+                New Arrivals
+              </a>
+            </div>
           </div>
 
           <div>
-            <h4>CLIENT CARE</h4>
-            <a href="/contact">Contact Us</a>
-            <a href="/shipping">Shipping & Returns</a>
-            <a href="/care">Jewellery Care</a>
+            <h4 className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#e7d1a9]">
+              CLIENT CARE
+            </h4>
+            <div className="space-y-3">
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="/contact">
+                Contact Us
+              </a>
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="/shipping">
+                Shipping & Returns
+              </a>
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="/care">
+                Jewellery Care
+              </a>
+            </div>
           </div>
 
           <div>
-            <h4>THE HOUSE</h4>
-            <a href="/about">Our Story</a>
-            <a href="/privacy">Privacy Policy</a>
-            <a href="/terms">Terms & Conditions</a>
+            <h4 className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#e7d1a9]">
+              THE HOUSE
+            </h4>
+            <div className="space-y-3">
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="/about">
+                Our Story
+              </a>
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="/privacy">
+                Privacy Policy
+              </a>
+              <a className="block text-sm text-[#b7a99a] transition hover:text-white" href="/terms">
+                Terms & Conditions
+              </a>
+            </div>
           </div>
         </div>
 
-        <div className="footer-bottom">
+        <div className="mx-auto mt-12 flex max-w-[1500px] flex-col gap-3 border-t border-white/15 pt-6 text-[11px] tracking-wide text-[#988a7b] sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 ELARVYN FINE JEWELLERY HOUSE</span>
           <span>TIMELESS BY DESIGN. ETERNAL BY NATURE.</span>
         </div>
