@@ -217,7 +217,7 @@ export default function QrCodesPage() {
             Manage PhonePe, Google Pay, Paytm and other UPI QR codes.
           </p>
         </div>
-        <a href="/admin" className={buttonClass}>
+        <a href="/admin" className="inline-flex items-center justify-center gap-2 bg-[#b58b48] px-6 py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-all duration-300 hover:bg-[#a18455]">
           ← Back to Dashboard
         </a>
       </header>

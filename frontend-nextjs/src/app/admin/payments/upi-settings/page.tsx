@@ -118,7 +118,9 @@ export default function UpiSettingsPage() {
           <h1 className="mt-2 font-serif text-3xl">Payment Settings</h1>
           <p className="mt-2 text-sm text-[#827666]">Configure UPI, QR and bank transfer options.</p>
         </div>
-        <a href="/admin" className={button}>← Back to Dashboard</a>
+        <a href="/admin" 
+        className="inline-flex items-center justify-center gap-2 bg-[#b58b48] px-6 py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-all duration-300 hover:bg-[#a18455]">
+        ← Back to Dashboard</a>
       </header>
 
       {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}

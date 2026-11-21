@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+// import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AdminSidebar from "./AdminSidebar";
+import QuickActions from "@/components/admin/QuickActions";
 
 export default function AdminLayout({
   children,
@@ -29,13 +30,7 @@ export default function AdminLayout({
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/admin/quick-actions"
-              className="group inline-flex items-center gap-2 bg-[#b58b48] px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white transition hover:bg-[#96713a]"
-            >
-              <span className="inline-block text-base transition-transform duration-500 group-hover:rotate-180">✦</span>
-              <span>Quick Actions</span>
-            </Link>
+            <QuickActions />
           </div>
         </header>
 

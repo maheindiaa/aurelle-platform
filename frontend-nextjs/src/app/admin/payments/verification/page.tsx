@@ -126,7 +126,8 @@ export default function PaymentVerificationPage() {
           <h1 className="mt-2 font-serif text-3xl">Payment Verification</h1>
           <p className="mt-2 text-sm text-[#827666]">Review customer payment submissions and transaction references.</p>
         </div>
-        <a href="/admin/quick-actions" className={button}>← Back to Dashboard</a>
+        <a href="/admin" className="inline-flex items-center justify-center gap-2 bg-[#b58b48] px-6 py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-all duration-300 hover:bg-[#a18455]">
+        ← Back to Dashboard</a>
       </header>
 
       {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
