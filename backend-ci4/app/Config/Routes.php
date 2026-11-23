@@ -382,6 +382,82 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->options('homepage/campaigns/(:num)/status', static fn () => service('response')->setStatusCode(204));
 });
 
+
+// ==========================================
+// CUSTOMER AUTHENTICATION API
+// ==========================================
+
+$routes->group('api/customer', ['filter' => 'cors'], static function ($routes) {
+
+    // CUSTOMER REGISTRATION
+    $routes->post('register', 'Api\Customer\AuthController::register');
+
+    // EMAIL / MOBILE OTP VERIFICATION
+    $routes->post('verify-otp', 'Api\Customer\AuthController::verifyOtp');
+
+
+    $routes->post('resend-otp', 'Api\Customer\AuthController::resendOtp');
+
+    $routes->options(
+        'resend-otp',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    // CUSTOMER LOGIN
+    $routes->post('login', 'Api\Customer\AuthController::login');
+
+    // CURRENT CUSTOMER PROFILE
+    $routes->get('me', 'Api\Customer\AuthController::me');
+
+    // CUSTOMER LOGOUT
+    $routes->post('logout', 'Api\Customer\AuthController::logout');
+
+    $routes->post('profile/update', 'Api\Customer\ProfileController::update');
+
+    // Customer address management
+    $routes->get('addresses', 'Api\Customer\AddressController::index');
+    $routes->post('addresses', 'Api\Customer\AddressController::create');
+    $routes->put('addresses/(:num)', 'Api\Customer\AddressController::update/$1');
+    $routes->delete('addresses/(:num)', 'Api\Customer\AddressController::delete/$1');
+    $routes->patch('addresses/(:num)/default', 'Api\Customer\AddressController::setDefault/$1');
+
+    // Customer address OPTIONS
+    $routes->options('addresses', static function () {
+        return service('response')->setStatusCode(204);
+    });
+    $routes->options('addresses/(:num)', static function () {
+        return service('response')->setStatusCode(204);
+    });
+    $routes->options('addresses/(:num)/default', static function () {
+        return service('response')->setStatusCode(204);
+    });
+
+
+
+    $routes->post(
+        'change-password',
+        'Api\Customer\ChangePasswordController::update'
+    );
+
+    $routes->options('change-password', static function () {
+        return service('response')->setStatusCode(204);
+    });
+
+
+    // CORS PREFLIGHT
+    $routes->options('register', static fn () => service('response')->setStatusCode(204));
+    $routes->options('verify-otp', static fn () => service('response')->setStatusCode(204));
+    $routes->options('login', static fn () => service('response')->setStatusCode(204));
+    $routes->options('me', static fn () => service('response')->setStatusCode(204));
+    $routes->options('logout', static fn () => service('response')->setStatusCode(204));
+
+    $routes->options('profile/update', static function () {
+        return service('response')->setStatusCode(204);
+    });
+
+});
+
+
 // PUBLIC STORE PRODUCT AND HOMEPAGE API
 $routes->group('api', ['filter' => 'cors'], static function ($routes) {
 

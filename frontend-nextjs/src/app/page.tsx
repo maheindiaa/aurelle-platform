@@ -232,7 +232,7 @@ function PromotionalCampaignSection({
         return (
           <article
             key={campaign.id}
-            className="relative min-h-[480px] h-[75svh] max-h-[850px] w-full overflow-hidden bg-[#211c17] sm:h-[80svh]"
+            className="relative min-h-[100svh] h-[100svh] w-full overflow-hidden bg-[#211c17]"
           >
             {campaign.media_type === "video" && media ? (
               <video
@@ -586,11 +586,7 @@ export default async function Home() {
 
         {collections.length > 0 ? (
           <div
-            className={`mx-auto grid w-full max-w-[1500px] gap-5 lg:gap-7 ${
-              collections.length === 1
-                ? "grid-cols-1"
-                : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-            }`}
+            className="grid w-full grid-cols-1 gap-0"
           >
             {collections.map((collection) => {
               const collectionImage = mediaUrl(collection.image);

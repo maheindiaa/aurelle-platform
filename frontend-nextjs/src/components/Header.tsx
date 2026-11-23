@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -27,7 +26,6 @@ export default function Header({
 
   useEffect(() => {
     const isOverlayOpen = menuOpen || searchOpen;
-
     document.body.style.overflow = isOverlayOpen ? "hidden" : "";
 
     const handleEscape = (event: KeyboardEvent) => {
@@ -55,7 +53,6 @@ export default function Header({
 
     setSearchOpen(false);
     setSearchQuery("");
-
     router.push(`/products?search=${encodeURIComponent(query)}`);
   };
 
@@ -77,12 +74,13 @@ export default function Header({
           <a href="/contact">BOOK AN APPOINTMENT</a>
         </div>
 
-        <nav className="navbar">
+        <nav className="navbar" aria-label="Main navigation">
           <button
             className="desktop-menu-trigger"
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-expanded={menuOpen}
+            aria-label="Open navigation menu"
           >
             <span className="menu-lines">☰</span>
             <span>MENU</span>
@@ -98,28 +96,100 @@ export default function Header({
             ☰
           </button>
 
-          <a href="/" className="brand">
+          <a href="/" className="brand" aria-label="ELARVYN home">
             ELARVYN
             <small>FINE JEWELLERY HOUSE</small>
           </a>
 
+          
           <div className="nav-actions">
+            {/* Search */}
             <button
               type="button"
               aria-label="Search products"
+              title="Search"
               onClick={() => setSearchOpen(true)}
             >
-              ⌕
+              <svg
+                viewBox="0 0 24 24"
+                width="21"
+                height="21"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              >
+                <circle cx="10.8" cy="10.8" r="6.8" />
+                <path d="m16 16 4.5 4.5" />
+              </svg>
             </button>
 
-            <a href="/wishlist" aria-label="Wishlist">♡</a>
-            <a href="/account" aria-label="Account">♙</a>
-            <a href="/cart" aria-label="Shopping bag">♧</a>
+            {/* Wishlist */}
+            <a
+              href="/account/wishlist"
+              aria-label="Wishlist"
+              title="Wishlist"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="21"
+                height="21"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20.8 8.8c0 4.5-8.8 10-8.8 10s-8.8-5.5-8.8-10a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z" />
+              </svg>
+            </a>
+
+            {/* Customer Account */}
+            <a
+              href="/account"
+              aria-label="My Account"
+              title="My Account"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="21"
+                height="21"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5 20c.8-4 3.2-6 7-6s6.2 2 7 6" />
+              </svg>
+            </a>
+
+            {/* Shopping Bag / Cart */}
+            <a
+              href="/cart"
+              aria-label="Shopping Bag"
+              title="Shopping Bag"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="21"
+                height="21"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 8h16l-1.2 12H5.2L4 8Z" />
+                <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+              </svg>
+            </a>
           </div>
+
         </nav>
       </header>
 
-      {/* Drawer backdrop */}
       <button
         className={`drawer-backdrop ${menuOpen ? "active" : ""}`}
         type="button"
@@ -128,10 +198,10 @@ export default function Header({
         tabIndex={menuOpen ? 0 : -1}
       />
 
-      {/* Side navigation drawer */}
       <aside
         className={`site-menu-drawer ${menuOpen ? "active" : ""}`}
         aria-hidden={!menuOpen}
+        inert={!menuOpen}
       >
         <div className="drawer-header">
           <span className="drawer-brand">
@@ -144,7 +214,6 @@ export default function Header({
             className="drawer-close"
             onClick={closeMenu}
             aria-label="Close menu"
-            tabIndex={menuOpen ? 0 : -1}
           >
             ✕ <span>CLOSE</span>
           </button>
@@ -153,34 +222,26 @@ export default function Header({
         <div className="drawer-content">
           <p className="drawer-heading">DISCOVER ELARVYN</p>
 
-          <a href="#new-arrivals" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            New Arrivals
-          </a>
-          <a href="#categories" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            Jewellery
-          </a>
-          <a href="#collections" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            Collections
-          </a>
-          <a href="#story" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            The House
-          </a>
+          <a href="#new-arrivals" onClick={closeMenu}>New Arrivals</a>
+          <a href="#categories" onClick={closeMenu}>Jewellery</a>
+          <a href="#collections" onClick={closeMenu}>Collections</a>
+          <a href="#story" onClick={closeMenu}>The House</a>
 
           <div className="drawer-divider" />
 
           <p className="drawer-heading">SHOP BY CATEGORY</p>
 
-          <a href="/products?category=rings" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>Rings</a>
-          <a href="/products?category=necklaces" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>Necklaces</a>
-          <a href="/products?category=earrings" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>Earrings</a>
-          <a href="/products?category=bracelets" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>Bracelets</a>
+          <a href="/products?category=rings" onClick={closeMenu}>Rings</a>
+          <a href="/products?category=necklaces" onClick={closeMenu}>Necklaces</a>
+          <a href="/products?category=earrings" onClick={closeMenu}>Earrings</a>
+          <a href="/products?category=bracelets" onClick={closeMenu}>Bracelets</a>
 
           <div className="drawer-divider" />
 
           <p className="drawer-heading">CUSTOMER CARE</p>
 
-          <a href="/contact" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>Contact Us</a>
-          <a href="/appointment" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>Book an Appointment</a>
+          <a href="/contact" onClick={closeMenu}>Contact Us</a>
+          <a href="/appointment" onClick={closeMenu}>Book an Appointment</a>
         </div>
 
         <div className="drawer-footer">
@@ -188,7 +249,6 @@ export default function Header({
         </div>
       </aside>
 
-      {/* Search overlay */}
       {searchOpen && (
         <div className="search-overlay">
           <button

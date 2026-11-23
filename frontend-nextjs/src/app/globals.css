@@ -24,9 +24,11 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 button {
@@ -1101,4 +1103,185 @@ button {
   border-color: #c9a875 !important;
   transform: translateY(-2px);
   box-shadow: 0 6px 18px rgba(23, 18, 14, 0.15);
+}
+
+
+
+
+
+/* =========================================
+   ELARVYN — HOMEPAGE GENDER CARDS
+========================================= */
+
+main > section a.group[style*="background-image"] {
+  color: #f6f1e9;
+}
+
+main > section a.group[style*="background-image"] h3 {
+  color: #f6f1e9;
+}
+
+main > section a.group[style*="background-image"] span {
+  color: #e7d1a9;
+}
+
+main > section a.group[style*="background-image"]:hover h3 {
+  color: #ffffff;
+}
+
+main > section a.group[style*="background-image"]:hover span {
+  color: #ffffff;
+}
+/* =========================================
+   ELARVYN — HOMEPAGE BUTTON CONTRAST
+========================================= */
+
+main a[class*="bg-[#211912]"] {
+  color: #f6f1e9 !important;
+  background-color: #211912;
+  border-color: #c9a875;
+}
+
+main a[class*="bg-[#211912]"]:hover {
+  color: #17120e !important;
+  background-color: #c9a875;
+  border-color: #c9a875;
+}
+
+main a[class*="border-[#29251f]"]:not([class*="bg-[#211912]"]) {
+  color: #29251f;
+}
+
+main a[class*="border-[#29251f]"]:not([class*="bg-[#211912]"]):hover {
+  color: #f6f1e9;
+  background-color: #29251f;
+}
+
+
+/* ==========================================
+   ELARVYN — HEADER CONTRAST & ACCOUNT POLISH
+   ========================================== */
+
+/* Always solid, premium header on inner pages */
+.site-header.is-scrolled {
+  background: #17120e !important;
+  color: #f6f1e9 !important;
+  border-bottom: 1px solid rgba(201, 168, 117, 0.45);
+  box-shadow: 0 5px 24px rgba(0, 0, 0, 0.18);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.site-header.is-scrolled .topbar {
+  background: #17120e;
+  color: #e7d1a9;
+  border-bottom: 1px solid rgba(201, 168, 117, 0.22);
+}
+
+.site-header.is-scrolled .topbar a {
+  color: #e7d1a9;
+  font-weight: 600;
+  transition: color 0.25s ease;
+}
+
+.site-header.is-scrolled .topbar a:hover {
+  color: #ffffff;
+}
+
+.site-header.is-scrolled .navbar {
+  background: #17120e;
+}
+
+.site-header.is-scrolled .brand {
+  color: #e7d1a9;
+}
+
+.site-header.is-scrolled .brand small {
+  color: #d7c09b;
+}
+
+.site-header.is-scrolled .desktop-menu-trigger,
+.site-header.is-scrolled .mobile-menu-button,
+.site-header.is-scrolled .nav-actions a,
+.site-header.is-scrolled .nav-actions button {
+  color: #f6f1e9;
+}
+
+.site-header.is-scrolled .desktop-menu-trigger:hover,
+.site-header.is-scrolled .mobile-menu-button:hover,
+.site-header.is-scrolled .nav-actions a:hover,
+.site-header.is-scrolled .nav-actions button:hover {
+  color: #e7d1a9;
+}
+
+/* Header accessibility and focus */
+.site-header button:focus-visible,
+.site-header a:focus-visible {
+  outline: 2px solid #e7d1a9;
+  outline-offset: 4px;
+}
+
+/* Account page typography and readability */
+@media (min-width: 901px) {
+  .site-header.is-scrolled .topbar {
+    min-height: 35px;
+  }
+
+  .site-header.is-scrolled .navbar {
+    min-height: 78px;
+  }
+}
+
+/* Account card refinement */
+main .group.border {
+  box-shadow: 0 2px 12px rgba(23, 18, 14, 0.025);
+}
+
+main .group.border:hover {
+  box-shadow: 0 8px 25px rgba(23, 18, 14, 0.07);
+}
+
+/* Better readable account text */
+main .text-\[\#81776b\],
+main .text-\[\#82786c\] {
+  color: #716456;
+}
+
+/* Mobile header */
+@media (max-width: 600px) {
+  .site-header.is-scrolled .topbar {
+    display: none;
+  }
+
+  .site-header.is-scrolled .navbar {
+    min-height: 70px;
+    padding: 12px 18px;
+  }
+
+  .site-header.is-scrolled .brand {
+    font-size: 22px;
+    letter-spacing: 4px;
+  }
+
+  .site-header.is-scrolled .brand small {
+    font-size: 7px;
+    letter-spacing: 2px;
+  }
+
+  .site-header.is-scrolled .nav-actions {
+    gap: 10px;
+  }
+
+  .site-header.is-scrolled .nav-actions a,
+  .site-header.is-scrolled .nav-actions button {
+    font-size: 19px;
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header * {
+    transition-duration: 0.01ms !important;
+  }
 }
