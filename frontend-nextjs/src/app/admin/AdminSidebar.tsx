@@ -1,8 +1,9 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 const PROFILE_KEY = "elarvyn_admin_avatar";
@@ -84,6 +85,10 @@ export default function AdminSidebar() {
   const [sessionLoading, setSessionLoading] = useState(true);
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [avatar, setAvatar] = useState("M");
+
+  // Account dropdown references
+  const desktopAccountRef = useRef<HTMLDivElement>(null);
+  const mobileAccountRef = useRef<HTMLDivElement>(null);
 
   const displayName = admin?.name || "ELARVYN Admin";
 
@@ -172,6 +177,46 @@ export default function AdminSidebar() {
     setMobileAccountOpen(false);
   }, [pathname]);
 
+  // Close account dropdown on outside click/touch and Escape
+  useEffect(() => {
+    if (!accountOpen && !mobileAccountOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+
+      if (
+        accountOpen &&
+        desktopAccountRef.current &&
+        !desktopAccountRef.current.contains(target)
+      ) {
+        setAccountOpen(false);
+      }
+
+      if (
+        mobileAccountOpen &&
+        mobileAccountRef.current &&
+        !mobileAccountRef.current.contains(target)
+      ) {
+        setMobileAccountOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        setMobileAccountOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [accountOpen, mobileAccountOpen]);
+
   // Admin logout
   async function handleLogout() {
     setLoggingOut(true);
@@ -259,7 +304,7 @@ export default function AdminSidebar() {
       <div
         className={`z-[80] rounded-xl border border-[#c9a875]/25 bg-[#211912] p-3 shadow-2xl ${
           mobile
-            ? "absolute right-3 top-[calc(100%+8px)] w-[min(290px,calc(100vw-24px))]"
+            ? "absolute right-0 top-[calc(100%+8px)] w-[min(290px,calc(100vw-24px))]"
             : "absolute bottom-[calc(100%+10px)] left-3 right-3"
         }`}
       >
@@ -270,9 +315,11 @@ export default function AdminSidebar() {
             <p className="truncate text-sm font-medium text-[#eee9df]">
               {admin?.name}
             </p>
+
             <p className="truncate text-[10px] text-[#a99a87]">
               {admin?.email}
             </p>
+
             <p className="mt-1 text-[9px] tracking-wider text-[#c9a875]">
               {admin?.role || admin?.role_slug || "Administrator"}
             </p>
@@ -329,6 +376,7 @@ export default function AdminSidebar() {
           <div className="font-serif text-2xl tracking-[0.32em] text-[#e7d1a9]">
             ELARVYN
           </div>
+
           <div className="mt-2 text-[9px] tracking-[0.25em] text-[#9b8a75]">
             FINE JEWELLERY HOUSE
           </div>
@@ -365,6 +413,7 @@ export default function AdminSidebar() {
                     <span className="w-5 text-center text-base">
                       {item.icon}
                     </span>
+
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -386,6 +435,7 @@ export default function AdminSidebar() {
                 >
                   <span className="flex items-center gap-3">
                     <span className="text-lg text-[#e7d1a9]">₹</span>
+
                     <span className="text-[12px] font-semibold">
                       Payment Management
                     </span>
@@ -419,6 +469,7 @@ export default function AdminSidebar() {
                           <span className="w-4 text-center text-[#c9a875]">
                             {item.icon}
                           </span>
+
                           {item.label}
                         </Link>
                       );
@@ -432,7 +483,10 @@ export default function AdminSidebar() {
       </div>
 
       {/* Admin Account */}
-      <div className="relative border-t border-[#c9a875]/15 p-3">
+      <div
+        ref={desktopAccountRef}
+        className="relative border-t border-[#c9a875]/15 p-3"
+      >
         {admin && accountOpen && <AccountMenu />}
 
         {sessionLoading ? (
@@ -444,6 +498,7 @@ export default function AdminSidebar() {
             type="button"
             onClick={() => setAccountOpen((value) => !value)}
             aria-expanded={accountOpen}
+            aria-controls="elarvyn-desktop-account-menu"
             className={`flex min-h-14 w-full items-center gap-3 rounded-md border p-3 text-left transition ${
               accountOpen
                 ? "border-[#c9a875]/35 bg-[#c9a875]/10"
@@ -456,6 +511,7 @@ export default function AdminSidebar() {
               <p className="truncate text-xs font-medium text-[#eee9df]">
                 {admin.name}
               </p>
+
               <p className="truncate text-[10px] text-[#9b8a75]">
                 {admin.role || admin.role_slug || "Administrator"}
               </p>
@@ -478,6 +534,7 @@ export default function AdminSidebar() {
           <p className="font-serif text-sm italic text-[#c9a875]">
             Timeless by Design.
           </p>
+
           <p className="mt-1 text-[9px] tracking-[0.18em] text-[#817568]">
             ELARVYN ADMINISTRATION
           </p>
@@ -514,32 +571,36 @@ export default function AdminSidebar() {
           ELARVYN
         </Link>
 
-        {sessionLoading ? (
-          <div className="h-9 w-9 rounded-full border border-[#c9a875]/20" />
-        ) : admin ? (
-          <button
-            type="button"
-            onClick={() =>
-              setMobileAccountOpen((value) => !value)
-            }
-            aria-label="Open account menu"
-            aria-expanded={mobileAccountOpen}
-            className="rounded-full transition hover:ring-2 hover:ring-[#c9a875]/40"
-          >
-            <Avatar size="small" />
-          </button>
-        ) : (
-          <Link
-            href="/admin/login"
-            className="rounded-md bg-[#c9a875] px-3 py-2 text-xs font-semibold text-[#17120e] transition hover:bg-[#e7d1a9]"
-          >
-            Login
-          </Link>
-        )}
+        {/* Mobile Account Dropdown Wrapper */}
+        <div ref={mobileAccountRef} className="relative">
+          {sessionLoading ? (
+            <div className="h-9 w-9 rounded-full border border-[#c9a875]/20" />
+          ) : admin ? (
+            <button
+              type="button"
+              onClick={() =>
+                setMobileAccountOpen((value) => !value)
+              }
+              aria-label="Open account menu"
+              aria-expanded={mobileAccountOpen}
+              aria-controls="elarvyn-mobile-account-menu"
+              className="rounded-full transition hover:ring-2 hover:ring-[#c9a875]/40"
+            >
+              <Avatar size="small" />
+            </button>
+          ) : (
+            <Link
+              href="/admin/login"
+              className="rounded-md bg-[#c9a875] px-3 py-2 text-xs font-semibold text-[#17120e] transition hover:bg-[#e7d1a9]"
+            >
+              Login
+            </Link>
+          )}
 
-        {admin && mobileAccountOpen && (
-          <AccountMenu mobile />
-        )}
+          {admin && mobileAccountOpen && (
+            <AccountMenu mobile />
+          )}
+        </div>
       </header>
 
       {/* Mobile Sidebar Drawer */}

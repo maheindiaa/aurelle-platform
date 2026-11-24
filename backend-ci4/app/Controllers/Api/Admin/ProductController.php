@@ -7,6 +7,11 @@ use App\Models\ProductModel;
 use App\Models\MaterialModel;
 use Config\Database;
 
+use App\Models\ProductVariantModel;
+use App\Models\ProductSpecificationModel;
+use App\Models\ProductImageModel;
+use App\Models\ProductVideoModel;
+
 class ProductController extends BaseController
 {
     private function storeId(): int
@@ -76,6 +81,639 @@ class ProductController extends BaseController
 
             $db->table('product_materials')->insertBatch($rows);
         }
+    }
+    /**
+    * Decode JSON fields sent through multipart FormData.
+    */
+    private function decodeJsonField(array $data, string $field, $default = null)
+    {
+        if (!array_key_exists($field, $data)) {
+        return $default;
+        }
+
+        if (is_array($data[$field])) {
+            return $data[$field];
+        }
+
+        if ($data[$field] === '' || $data[$field] === null) {
+            return $default;
+        }
+
+        $decoded = json_decode($data[$field], true);
+
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new \InvalidArgumentException(
+                "Invalid JSON data received for {$field}."
+            );
+        }
+
+        return $decoded;
+    }
+
+    /**
+    * Save product variants without deleting existing variants.
+    */
+    private function syncProductVariants(int $productId, array $data): void
+    {
+        if (!array_key_exists('variants', $data)) {
+            return;
+        }
+
+        $variants = $this->decodeJsonField($data, 'variants', []);
+
+        if (!is_array($variants)) {
+            throw new \InvalidArgumentException('Variants must be an array.');
+        }
+
+        $model = new ProductVariantModel();
+        $storeId = $this->storeId();
+        $defaultVariantSelected = false;
+
+        foreach ($variants as $variant) {
+            if (!is_array($variant)) {
+                throw new \InvalidArgumentException('Invalid variant data.');
+            }
+
+            $sku = trim((string) ($variant['sku'] ?? ''));
+            $price = $variant['price'] ?? null;
+            $stock = $variant['stock'] ?? 0;
+
+            if ($sku === '') {
+                throw new \InvalidArgumentException(
+                    'Every product variant must have an SKU.'
+                );
+            }
+
+            if (!is_numeric($price) || (float) $price < 0) {
+                throw new \InvalidArgumentException(
+                    "Invalid price for variant SKU: {$sku}"
+                );
+            }
+
+            if (
+                filter_var($stock, FILTER_VALIDATE_INT) === false ||
+                (int) $stock < 0
+            ) {
+                throw new \InvalidArgumentException(
+                    "Invalid stock for variant SKU: {$sku}"
+                );
+            }
+
+            $status = $variant['status'] ?? 'active';
+
+            if (!in_array($status, ['active', 'inactive', 'draft'], true)) {
+                throw new \InvalidArgumentException(
+                    "Invalid status for variant SKU: {$sku}"
+                );
+            }
+
+            $isDefault = !empty($variant['is_default']);
+
+            if ($isDefault && $defaultVariantSelected) {
+                throw new \InvalidArgumentException(
+                    'Only one default variant is allowed per product.'
+                );
+            }
+
+            if ($isDefault) {
+                $defaultVariantSelected = true;
+
+                $model->where('store_id', $storeId)
+                    ->where('product_id', $productId)
+                    ->set(['is_default' => 0])
+                    ->update();
+            }
+
+            $variantData = [
+                'store_id' => $storeId,
+                'product_id' => $productId,
+                'sku' => $sku,
+                'variant_name' => $variant['variant_name'] ?? null,
+                'purity' => $variant['purity'] ?? null,
+                'metal_color' => $variant['metal_color'] ?? null,
+                'size' => $variant['size'] ?? null,
+                'attributes' => isset($variant['attributes'])
+                    ? json_encode($variant['attributes'])
+                    : null,
+                'price' => $price,
+                'compare_at_price' => (
+                    isset($variant['compare_at_price']) &&
+                    $variant['compare_at_price'] !== ''
+                ) ? $variant['compare_at_price'] : null,
+                'stock' => (int) $stock,
+                'status' => $status,
+                'is_default' => $isDefault ? 1 : 0,
+            ];
+
+            $variantId = (int) ($variant['id'] ?? 0);
+
+            if ($variantId > 0) {
+                $existing = $model
+                    ->where('store_id', $storeId)
+                    ->where('product_id', $productId)
+                    ->find($variantId);
+
+                if (!$existing) {
+                    throw new \InvalidArgumentException(
+                        "Variant {$variantId} does not belong to this product."
+                    );
+                }
+
+                $model->update($variantId, $variantData);
+            } else {
+                unset($variantData['store_id'], $variantData['product_id']);
+                $variantData['store_id'] = $storeId;
+                $variantData['product_id'] = $productId;
+
+                $model->insert($variantData);
+            }
+        }
+    }
+
+    /**
+     * Save or update jewellery specifications.
+    */
+    private function syncProductSpecifications(
+        int $productId,
+        array $data
+    ): void {
+        if (!array_key_exists('specifications', $data)) {
+            return;
+        }
+
+        $specifications = $this->decodeJsonField(
+            $data,
+            'specifications',
+            []
+        );
+
+        if (!is_array($specifications)) {
+            throw new \InvalidArgumentException(
+                'Specifications must be an object.'
+            );
+        }
+
+        $allowedFields = [
+            'metal_type',
+            'gross_weight',
+            'net_weight',
+            'stone_type',
+            'stone_weight_carat',
+            'diamond_cut',
+            'diamond_clarity',
+            'diamond_color',
+            'dimensions',
+            'certification',
+            'care_instructions',
+            'additional_specs',
+        ];
+
+        $specificationData = [
+            'store_id' => $this->storeId(),
+            'product_id' => $productId,
+        ];
+
+        foreach ($allowedFields as $field) {
+            if (array_key_exists($field, $specifications)) {
+                $value = $specifications[$field];
+
+                if ($field === 'additional_specs' && is_array($value)) {
+                    $value = json_encode($value);
+                }
+
+                $specificationData[$field] = $value;
+            }
+        }
+
+        $model = new ProductSpecificationModel();
+
+        $existing = $model
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $productId)
+            ->first();
+
+        if ($existing) {
+            $model->update($existing['id'], $specificationData);
+        } else {
+            $model->insert($specificationData);
+        }
+    }
+
+
+    
+
+
+    /**
+     * Ensure the product belongs to the current admin's store.
+     */
+    private function findAdminProduct(int $productId): ?array
+    {
+        return (new ProductModel())
+            ->where('store_id', $this->storeId())
+            ->find($productId);
+    }
+
+    /**
+     * Upload multiple product images.
+     */
+    public function uploadImages($id)
+    {
+        $productId = (int) $id;
+        $product = $this->findAdminProduct($productId);
+
+        if (!$product) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product not found.',
+            ]);
+        }
+
+        $files = $this->request->getFileMultiple('images');
+
+        if (empty($files)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status' => 'error',
+                'message' => 'Please select at least one image.',
+            ]);
+        }
+
+        $allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        $uploadPath = FCPATH . 'uploads/products';
+
+        if (!is_dir($uploadPath) && !mkdir($uploadPath, 0755, true) && !is_dir($uploadPath)) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status' => 'error',
+                'message' => 'Product upload directory could not be created.',
+            ]);
+        }
+
+        $db = Database::connect();
+        $uploadedPaths = [];
+
+        try {
+            $db->transBegin();
+
+            $model = new ProductImageModel();
+            $existingCount = $model
+                ->where('store_id', $this->storeId())
+                ->where('product_id', $productId)
+                ->countAllResults();
+
+            $savedImages = [];
+            $altText = trim((string) $this->request->getPost('alt_text'));
+
+            foreach ($files as $file) {
+                if (!$file || !$file->isValid() || $file->hasMoved()) {
+                    throw new \RuntimeException('One of the selected images is invalid.');
+                }
+
+                if (!in_array($file->getMimeType(), $allowedTypes, true)) {
+                    throw new \RuntimeException('Only JPG, PNG and WEBP images are allowed.');
+                }
+
+                if ($file->getSizeByUnit('mb') > 5) {
+                    throw new \RuntimeException('Each image must not exceed 5 MB.');
+                }
+
+                $newName = $file->getRandomName();
+                $file->move($uploadPath, $newName);
+
+                $relativePath = 'uploads/products/' . $newName;
+                $uploadedPaths[] = $relativePath;
+
+                $savedImages[] = [
+                    'store_id' => $this->storeId(),
+                    'product_id' => $productId,
+                    'image_path' => $relativePath,
+                    'alt_text' => $altText !== '' ? $altText : $product['name'],
+                    'is_primary' => ($existingCount === 0 && count($savedImages) === 0) ? 1 : 0,
+                    'sort_order' => $existingCount + count($savedImages),
+                ];
+            }
+
+            foreach ($savedImages as $imageData) {
+                if (!$model->insert($imageData)) {
+                    throw new \RuntimeException('Unable to save product image information.');
+                }
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Unable to save product images.');
+            }
+
+            $db->transCommit();
+
+            if ($existingCount === 0 && !empty($savedImages)) {
+                (new ProductModel())->update($productId, [
+                    'featured_image' => $savedImages[0]['image_path'],
+                ]);
+            }
+
+            return $this->response->setStatusCode(201)->setJSON([
+                'status' => 'success',
+                'message' => 'Product images uploaded successfully.',
+                'data' => $savedImages,
+            ]);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            foreach ($uploadedPaths as $path) {
+                $fullPath = FCPATH . $path;
+                if (is_file($fullPath)) {
+                    unlink($fullPath);
+                }
+            }
+
+            log_message('error', 'Product image upload failed: ' . $e->getMessage());
+
+            return $this->response->setStatusCode(400)->setJSON([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Set a product image as the primary image.
+     */
+    public function setPrimaryImage($id, $imageId)
+    {
+        $productId = (int) $id;
+        $imageId = (int) $imageId;
+
+        if (!$this->findAdminProduct($productId)) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product not found.',
+            ]);
+        }
+
+        $model = new ProductImageModel();
+        $image = $model
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $productId)
+            ->find($imageId);
+
+        if (!$image) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product image not found.',
+            ]);
+        }
+
+        $db = Database::connect();
+        $db->transBegin();
+
+        try {
+            $db->table('product_images')
+                ->where('store_id', $this->storeId())
+                ->where('product_id', $productId)
+                ->update(['is_primary' => 0]);
+
+            $model->update($imageId, ['is_primary' => 1]);
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Unable to update primary image.');
+            }
+
+            $db->transCommit();
+
+            (new ProductModel())->update($productId, [
+                'featured_image' => $image['image_path'],
+            ]);
+
+            return $this->response->setJSON([
+                'status' => 'success',
+                'message' => 'Primary image updated successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            return $this->response->setStatusCode(500)->setJSON([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Delete a product image.
+     */
+    public function deleteImage($id, $imageId)
+    {
+        $productId = (int) $id;
+        $imageId = (int) $imageId;
+
+        if (!$this->findAdminProduct($productId)) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product not found.',
+            ]);
+        }
+
+        $model = new ProductImageModel();
+        $image = $model
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $productId)
+            ->find($imageId);
+
+        if (!$image) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product image not found.',
+            ]);
+        }
+
+        $model->delete($imageId);
+
+        $fullPath = FCPATH . $image['image_path'];
+        if (is_file($fullPath)) {
+            unlink($fullPath);
+        }
+
+        if (!empty($image['is_primary'])) {
+            $nextImage = $model
+                ->where('store_id', $this->storeId())
+                ->where('product_id', $productId)
+                ->orderBy('sort_order', 'ASC')
+                ->first();
+
+            $featuredImage = null;
+
+            if ($nextImage) {
+                $model->update($nextImage['id'], ['is_primary' => 1]);
+                $featuredImage = $nextImage['image_path'];
+            }
+
+            (new ProductModel())->update($productId, [
+                'featured_image' => $featuredImage,
+            ]);
+        }
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Product image deleted successfully.',
+        ]);
+    }
+
+    /**
+     * Add a product video by uploading a file or providing a YouTube/Vimeo URL.
+     */
+    public function addVideo($id)
+    {
+        $productId = (int) $id;
+        $product = $this->findAdminProduct($productId);
+
+        if (!$product) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product not found.',
+            ]);
+        }
+
+        $file = $this->request->getFile('video');
+        $videoUrl = trim((string) $this->request->getPost('video_url'));
+        $title = trim((string) $this->request->getPost('title'));
+        $hasUpload = $file && $file->isValid() && !$file->hasMoved();
+
+        if (!$hasUpload && $videoUrl === '') {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status' => 'error',
+                'message' => 'Upload a video or provide a video URL.',
+            ]);
+        }
+
+        if ($hasUpload && $videoUrl !== '') {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status' => 'error',
+                'message' => 'Provide either a video file or a video URL, not both.',
+            ]);
+        }
+
+        $videoPath = null;
+
+        try {
+            if ($hasUpload) {
+                $allowedTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
+
+                if (!in_array($file->getMimeType(), $allowedTypes, true)) {
+                    throw new \RuntimeException('Only MP4, WEBM and MOV videos are allowed.');
+                }
+
+                if ($file->getSizeByUnit('mb') > 50) {
+                    throw new \RuntimeException('Video size must not exceed 50 MB.');
+                }
+
+                $uploadPath = FCPATH . 'uploads/products/videos';
+
+                if (!is_dir($uploadPath) && !mkdir($uploadPath, 0755, true) && !is_dir($uploadPath)) {
+                    throw new \RuntimeException('Video upload directory could not be created.');
+                }
+
+                $newName = $file->getRandomName();
+                $file->move($uploadPath, $newName);
+                $videoPath = 'uploads/products/videos/' . $newName;
+                $videoUrl = '';
+            } else {
+                $validatedUrl = filter_var($videoUrl, FILTER_VALIDATE_URL);
+                $host = $validatedUrl
+                    ? strtolower((string) parse_url($videoUrl, PHP_URL_HOST))
+                    : '';
+
+                $allowedHosts = [
+                    'youtube.com', 'www.youtube.com', 'm.youtube.com',
+                    'youtu.be', 'www.youtu.be',
+                    'vimeo.com', 'www.vimeo.com', 'player.vimeo.com',
+                ];
+
+                if (!$validatedUrl || !in_array($host, $allowedHosts, true)) {
+                    throw new \RuntimeException('Only valid YouTube and Vimeo URLs are allowed.');
+                }
+            }
+
+            $model = new ProductVideoModel();
+            $sortOrder = $model
+                ->where('store_id', $this->storeId())
+                ->where('product_id', $productId)
+                ->countAllResults();
+
+            $videoId = $model->insert([
+                'store_id' => $this->storeId(),
+                'product_id' => $productId,
+                'title' => $title !== '' ? $title : ($product['name'] . ' Video'),
+                'video_path' => $videoPath,
+                'video_url' => $videoPath ? null : $videoUrl,
+                'thumbnail_path' => null,
+                'sort_order' => $sortOrder,
+                'status' => 'active',
+            ]);
+
+            if (!$videoId) {
+                throw new \RuntimeException('Unable to save product video.');
+            }
+
+            return $this->response->setStatusCode(201)->setJSON([
+                'status' => 'success',
+                'message' => 'Product video added successfully.',
+                'id' => $videoId,
+            ]);
+        } catch (\Throwable $e) {
+            if ($videoPath && is_file(FCPATH . $videoPath)) {
+                unlink(FCPATH . $videoPath);
+            }
+
+            log_message('error', 'Product video upload failed: ' . $e->getMessage());
+
+            return $this->response->setStatusCode(400)->setJSON([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Delete a product video.
+     */
+    public function deleteVideo($id, $videoId)
+    {
+        $productId = (int) $id;
+        $videoId = (int) $videoId;
+
+        if (!$this->findAdminProduct($productId)) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product not found.',
+            ]);
+        }
+
+        $model = new ProductVideoModel();
+        $video = $model
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $productId)
+            ->find($videoId);
+
+        if (!$video) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Product video not found.',
+            ]);
+        }
+
+        $model->delete($videoId);
+
+        foreach (['video_path', 'thumbnail_path'] as $field) {
+            if (!empty($video[$field])) {
+                $path = FCPATH . $video[$field];
+                if (is_file($path)) {
+                    unlink($path);
+                }
+            }
+        }
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Product video deleted successfully.',
+        ]);
     }
 
     /**
@@ -195,6 +833,30 @@ class ProductController extends BaseController
             $materialRows
         );
 
+
+
+        $product['variants'] = (new ProductVariantModel())
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $id)
+            ->findAll();
+
+        $product['specifications'] = (new ProductSpecificationModel())
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $id)
+            ->first();
+
+        $product['images'] = (new ProductImageModel())
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $id)
+            ->orderBy('sort_order', 'ASC')
+            ->findAll();
+
+        $product['videos'] = (new ProductVideoModel())
+            ->where('store_id', $this->storeId())
+            ->where('product_id', $id)
+            ->orderBy('sort_order', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON([
             'status' => 'success',
             'data' => $product,
@@ -258,6 +920,10 @@ class ProductController extends BaseController
             }
 
             $this->syncProductMaterials((int) $id, $materialIds);
+
+            $this->syncProductVariants((int) $id, $data);
+
+            $this->syncProductSpecifications((int) $id, $data);
 
             if ($db->transStatus() === false) {
                 $db->transRollback();
@@ -357,6 +1023,10 @@ class ProductController extends BaseController
             }
 
             $this->syncProductMaterials((int) $id, $materialIds);
+
+            $this->syncProductVariants((int) $id, $data);
+
+            $this->syncProductSpecifications((int) $id, $data);
 
             if ($db->transStatus() === false) {
                 $db->transRollback();

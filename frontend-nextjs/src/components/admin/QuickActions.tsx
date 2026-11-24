@@ -59,7 +59,9 @@ export default function QuickActions() {
         onClick={() => setIsOpen((value) => !value)}
         aria-expanded={isOpen}
         aria-controls="elarvyn-quick-actions-panel"
-        className="group inline-flex items-center gap-2 rounded-full bg-[#b58b48] px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#96713a] hover:shadow-md"
+        
+        className="group inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#b58b48] px-3 text-[10px] font-semibold tracking-normal text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#96713a] hover:shadow-md sm:h-auto sm:gap-2 sm:px-6 sm:py-3 sm:text-xs sm:tracking-[0.15em]"
+
       >
         <span className="inline-block text-base transition-transform duration-500 group-hover:rotate-180">
           ✦

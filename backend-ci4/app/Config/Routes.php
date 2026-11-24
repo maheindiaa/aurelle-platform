@@ -65,6 +65,47 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->put('products/(:num)', 'Api\Admin\ProductController::update/$1', ['filter' => ['csrf', 'adminauth']]);
     $routes->delete('products/(:num)', 'Api\Admin\ProductController::delete/$1', ['filter' => ['csrf', 'adminauth']]);
 
+
+
+        // ==========================================
+    // PRODUCT MEDIA MANAGEMENT
+    // ==========================================
+
+    // MULTIPLE PRODUCT IMAGES
+    $routes->post(
+        'products/(:num)/media/images',
+        'Api\Admin\ProductController::uploadImages/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    // SET PRIMARY PRODUCT IMAGE
+    $routes->put(
+        'products/(:num)/media/images/(:num)/primary',
+        'Api\Admin\ProductController::setPrimaryImage/$1/$2',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    // DELETE PRODUCT IMAGE
+    $routes->delete(
+        'products/(:num)/media/images/(:num)',
+        'Api\Admin\ProductController::deleteImage/$1/$2',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    // ADD PRODUCT VIDEO
+    $routes->post(
+        'products/(:num)/media/videos',
+        'Api\Admin\ProductController::addVideo/$1',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
+    // DELETE PRODUCT VIDEO
+    $routes->delete(
+        'products/(:num)/media/videos/(:num)',
+        'Api\Admin\ProductController::deleteVideo/$1/$2',
+        ['filter' => ['csrf', 'adminauth']]
+    );
+
     // CATEGORIES
     $routes->get('categories', 'Api\Admin\CategoryController::index', ['filter' => 'adminauth']);
     $routes->post('categories', 'Api\Admin\CategoryController::create', ['filter' => ['csrf', 'adminauth']]);
@@ -335,6 +376,33 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
 
     $routes->options('products', static fn () => service('response')->setStatusCode(204));
     $routes->options('products/(:num)', static fn () => service('response')->setStatusCode(204));
+
+        // PRODUCT MEDIA CORS PREFLIGHT
+
+    $routes->options(
+        'products/(:num)/media/images',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'products/(:num)/media/images/(:num)/primary',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'products/(:num)/media/images/(:num)',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'products/(:num)/media/videos',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    $routes->options(
+        'products/(:num)/media/videos/(:num)',
+        static fn () => service('response')->setStatusCode(204)
+    );
 
     $routes->options('categories', static fn () => service('response')->setStatusCode(204));
     $routes->options('categories/(:num)', static fn () => service('response')->setStatusCode(204));

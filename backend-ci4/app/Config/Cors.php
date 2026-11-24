@@ -68,7 +68,7 @@ class Cors extends BaseConfig
          *
          * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Headers
          */
-        'allowedHeaders' => ['Content-Type','X-CSRF-TOKEN','Accept',],
+        'allowedHeaders' => ['Content-Type','X-CSRF-TOKEN','Accept','X-Cart-Token',],
 
         /**
          * Set headers to expose.
