@@ -42,7 +42,6 @@ async function cartRequest(
     token = initialData.cart_token;
   }
 
-  // Explicitly guarantee a non-null token.
   const cartToken = token;
 
   if (!cartToken) {
@@ -68,6 +67,63 @@ async function cartRequest(
 
   saveToken(data.cart_token);
 
+  if (method !== "GET" && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("elarvyn-cart-updated"));
+  }
+
+  return data;
+}
+
+// Coupon API response
+export interface CouponApplyResponse {
+  success: boolean;
+  message?: string;
+  coupon?: {
+    id?: number;
+    coupon_id?: number;
+    code: string;
+    description?: string;
+    discount_type?: "percentage" | "fixed";
+    discount_value?: number;
+  };
+  coupon_id?: number;
+  code?: string;
+  subtotal: number;
+  discount_amount: number;
+  total: number;
+}
+
+async function applyCouponRequest(
+  code: string
+): Promise<CouponApplyResponse> {
+  // Ensure cart token exists
+  await cartApi.get();
+
+  const cartToken = getSavedToken();
+
+  if (!cartToken) {
+    throw new Error("Cart token is missing.");
+  }
+
+  const response = await fetch(`${API_URL}/api/coupons/apply`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "X-Cart-Token": cartToken,
+    },
+    body: JSON.stringify({
+      code: code.trim().toUpperCase(),
+    }),
+    cache: "no-store",
+  });
+
+  const data: CouponApplyResponse = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Unable to apply coupon.");
+  }
+
   return data;
 }
 
@@ -85,4 +141,7 @@ export const cartApi = {
 
   remove: (itemId: number) =>
     cartRequest(`items/${itemId}`, "DELETE"),
+
+  applyCoupon: (code: string) =>
+    applyCouponRequest(code),
 };

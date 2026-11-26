@@ -1285,3 +1285,138 @@ main .text-\[\#82786c\] {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+
+/* =========================================
+   ELARVYN — PREMIUM PRODUCT DETAIL
+   Clean, rich and accessible styling
+========================================= */
+
+.product-info-panel {
+  color: #211a14;
+}
+
+/* Product text */
+.product-info-panel p {
+  color: #74675a;
+}
+
+.product-info-panel h1,
+.product-info-panel h2,
+.product-info-panel h3 {
+  color: #211a14;
+}
+
+/* Product labels */
+.product-info-panel .product-label {
+  color: #9a7137;
+  letter-spacing: 0.16em;
+}
+
+/* Buttons */
+.product-info-panel .product-cta-button,
+.product-info-panel .product-sticky-button {
+  background: #211a14;
+  color: #fffaf1;
+  border: 1px solid #c9a875;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.product-info-panel .product-cta-button:hover:not(:disabled),
+.product-info-panel .product-sticky-button:hover:not(:disabled) {
+  background: #9a7137;
+  color: #ffffff;
+  border-color: #9a7137;
+  box-shadow: 0 8px 24px rgba(33, 26, 20, 0.14);
+  transform: translateY(-1px);
+}
+
+/* Buy Now */
+.product-info-panel .product-buy-button {
+  background: #fffaf3;
+  color: #211a14;
+  border: 1px solid #b99a68;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.product-info-panel .product-buy-button:hover:not(:disabled) {
+  background: #f0e4d0;
+  color: #211a14;
+  border-color: #9a7137;
+}
+
+/* Quantity input */
+.product-info-panel input[type="number"] {
+  color: #211a14;
+  background: #fffaf3;
+  border-color: #d8c8b1;
+}
+
+/* Delivery / pincode input */
+.product-info-panel input {
+  accent-color: #9a7137;
+}
+
+.product-info-panel input:focus {
+  outline: none;
+  border-color: #b99a68;
+  box-shadow: 0 0 0 2px rgba(201, 168, 117, 0.16);
+}
+
+/* Product details accordion */
+.product-info-panel details {
+  border-color: #ded2c1;
+}
+
+.product-info-panel summary {
+  color: #211a14;
+  transition: color 0.2s ease;
+}
+
+.product-info-panel summary:hover {
+  color: #9a7137;
+}
+
+/* Keyboard focus */
+.product-info-panel button:focus-visible,
+.product-info-panel input:focus-visible {
+  outline: 2px solid #b99a68;
+  outline-offset: 3px;
+}
+
+/* Disabled buttons */
+.product-info-panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .product-info-panel button,
+  .product-info-panel summary {
+    transition: none !important;
+  }
+}
+
+
+/* Product gallery thumbnails */
+.product-gallery button[aria-pressed="true"] {
+  border-color: #b99a68;
+  box-shadow: 0 0 0 1px #b99a68;
+  opacity: 1;
+}
+
+

@@ -11,12 +11,44 @@ import CartRecommendations from "@/components/store/product/CartRecommendations"
 export default function CartPage() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [subtotal, setSubtotal] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyItem, setBusyItem] = useState<number | null>(null);
   const [error, setError] = useState("");
 
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discount_amount: number;
+  } | null>(null);
+
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponMessage, setCouponMessage] = useState("");
+
   const formatPrice = (value: number | string) =>
     `₹${Number(value).toLocaleString("en-IN")}`;
+
+  const isAvailable = (item: CartItem) =>
+    Number(item.product?.available_stock ?? 0) >=
+    Number(item.quantity);
+
+  const syncCart = (cartItems: CartItem[], cartSubtotal: number) => {
+    setItems(cartItems);
+    setSubtotal(cartSubtotal);
+
+    setSelectedIds((previous) => {
+      const validIds = cartItems
+        .filter(isAvailable)
+        .map((item) => String(item.id));
+
+      // Keep the user's existing selections when cart updates.
+      if (previous.length === 0) {
+        return validIds;
+      }
+
+      return previous.filter((id) => validIds.includes(id));
+    });
+  };
 
   const loadCart = useCallback(async () => {
     try {
@@ -24,9 +56,17 @@ export default function CartPage() {
       setError("");
 
       const response = await cartApi.get();
+      const cartItems = response.data || [];
 
-      setItems(response.data || []);
+      setItems(cartItems);
       setSubtotal(Number(response.subtotal || 0));
+
+      // Select available items by default on initial cart load.
+      setSelectedIds(
+        cartItems
+          .filter(isAvailable)
+          .map((item) => String(item.id))
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -41,6 +81,58 @@ export default function CartPage() {
   useEffect(() => {
     loadCart();
   }, [loadCart]);
+
+  const selectedItems = items.filter((item) =>
+    selectedIds.includes(String(item.id))
+  );
+
+  const selectedSubtotal = selectedItems.reduce(
+    (total, item) =>
+      total +
+      Number(item.unit_price) * Number(item.quantity),
+    0
+  );
+
+  const couponDiscount = appliedCoupon
+    ? Math.min(
+        appliedCoupon.discount_amount,
+        selectedSubtotal
+      )
+    : 0;
+
+  const finalTotal = Math.max(
+    0,
+    selectedSubtotal - couponDiscount
+  );
+
+  function toggleItemSelection(item: CartItem) {
+    if (!isAvailable(item)) {
+      setError("This product is currently out of stock.");
+      return;
+    }
+
+    const itemId = String(item.id);
+
+    setError("");
+    setSelectedIds((previous) =>
+      previous.includes(itemId)
+        ? previous.filter((id) => id !== itemId)
+        : [...previous, itemId]
+    );
+  }
+
+  function toggleSelectAll() {
+    const availableItems = items.filter(isAvailable);
+    const availableIds = availableItems.map((item) =>
+      String(item.id)
+    );
+
+    const allSelected = availableIds.every((id) =>
+      selectedIds.includes(id)
+    );
+
+    setSelectedIds(allSelected ? [] : availableIds);
+  }
 
   async function updateQuantity(item: CartItem, change: number) {
     const currentQuantity = Number(item.quantity);
@@ -64,8 +156,10 @@ export default function CartPage() {
         newQuantity
       );
 
-      setItems(response.data || []);
-      setSubtotal(Number(response.subtotal || 0));
+      syncCart(
+        response.data || [],
+        Number(response.subtotal || 0)
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -84,8 +178,14 @@ export default function CartPage() {
 
       const response = await cartApi.remove(itemId);
 
-      setItems(response.data || []);
-      setSubtotal(Number(response.subtotal || 0));
+      syncCart(
+        response.data || [],
+        Number(response.subtotal || 0)
+      );
+
+      setSelectedIds((previous) =>
+        previous.filter((id) => id !== String(itemId))
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -97,28 +197,121 @@ export default function CartPage() {
     }
   }
 
+
+
+  async function applyCoupon() {
+    if (!couponCode.trim()) {
+      setCouponMessage("Please enter a coupon code.");
+      return;
+    }
+
+    if (selectedItems.length !== items.length) {
+      setCouponMessage(
+        "Please select all cart products before applying a coupon."
+      );
+      return;
+    }
+
+    try {
+      setCouponLoading(true);
+      setCouponMessage("");
+      setError("");
+
+      const response = await cartApi.applyCoupon(couponCode);
+
+      setAppliedCoupon({
+        code: response.coupon?.code || response.code || couponCode.trim().toUpperCase(),
+        discount_amount: Number(response.discount_amount || 0),
+      });
+
+      setCouponCode("");
+      setCouponMessage("Coupon applied successfully.");
+    } catch (err) {
+      setAppliedCoupon(null);
+
+      setCouponMessage(
+        err instanceof Error
+          ? err.message
+          : "Unable to apply coupon."
+      );
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
+  function removeCoupon() {
+    setAppliedCoupon(null);
+    setCouponMessage("Coupon removed.");
+  }
+
+  async function moveToWishlist(item: CartItem) {
+    try {
+      setError("");
+
+      const saved = JSON.parse(
+        localStorage.getItem("elarvyn_wishlist") || "[]"
+      );
+
+      const wishlistItems = Array.isArray(saved) ? saved : [];
+      const productId = String(item.product_id);
+
+      const alreadyExists = wishlistItems.some(
+        (product: { id: number | string }) =>
+          String(product.id) === productId
+      );
+
+      if (!alreadyExists) {
+        wishlistItems.push({
+          id: item.product?.id,
+          name: item.product?.name,
+          slug: item.product?.slug,
+          price: item.unit_price,
+          featured_image: item.product?.image,
+        });
+
+        localStorage.setItem(
+          "elarvyn_wishlist",
+          JSON.stringify(wishlistItems)
+        );
+
+        window.dispatchEvent(
+          new Event("elarvyn-wishlist-updated")
+        );
+      }
+
+      await removeItem(Number(item.id));
+    } catch {
+      setError("Unable to move this product to wishlist.");
+    }
+  }
+
+  const allAvailableSelected =
+    items.filter(isAvailable).length > 0 &&
+    items.filter(isAvailable).every((item) =>
+      selectedIds.includes(String(item.id))
+    );
+
   return (
     <main className="min-h-screen bg-[#f8f5ef] text-[#211a14]">
       <Header variant="inner" />
 
-
-
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-8 text-[10px] tracking-[0.15em] text-[#928477]"
-      >
-        <Link href="/" className="hover:text-[#a17c43]">
-            HOME
-        </Link>
-
-        <span className="mx-3">/</span>
-
-        <span className="text-[#a17c43]">
-            SHOPPING BAG
-        </span>
-      </nav>
-
       <section className="mx-auto max-w-[1200px] px-5 pb-20 pt-36 sm:px-8 lg:px-12">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-8 text-[10px] tracking-[0.15em] text-[#928477]"
+        >
+          <Link href="/" className="hover:text-[#a17c43]">
+            HOME
+          </Link>
+
+          <span className="mx-3">/</span>
+
+          <span className="text-[#a17c43]">
+            SHOPPING BAG
+          </span>
+        </nav>
+
         {/* Page Heading */}
         <div className="mb-12 text-center">
           <p className="text-[10px] tracking-[0.35em] text-[#a17c43]">
@@ -167,14 +360,26 @@ export default function CartPage() {
           /* Cart Products */
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_350px]">
             <div>
-              <div className="mb-6 flex items-center justify-between border-b border-[#ded5c8] pb-4">
-                <h2 className="text-[11px] tracking-[0.2em]">
-                  YOUR SELECTION
-                </h2>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#ded5c8] pb-4">
+                <div>
+                  <h2 className="text-[11px] tracking-[0.2em]">
+                    YOUR SELECTION
+                  </h2>
 
-                <span className="text-xs text-[#82786d]">
-                  {items.length} products
-                </span>
+                  <p className="mt-2 text-xs text-[#82786d]">
+                    {selectedItems.length} of {items.length} selected
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleSelectAll}
+                  className="text-[10px] tracking-[0.15em] text-[#a17c43] underline underline-offset-4 hover:text-[#211a14]"
+                >
+                  {allAvailableSelected
+                    ? "DESELECT ALL"
+                    : "SELECT AVAILABLE"}
+                </button>
               </div>
 
               <div className="space-y-7">
@@ -182,32 +387,69 @@ export default function CartPage() {
                   const image = getMediaUrl(item.product?.image);
                   const itemPrice = Number(item.unit_price);
                   const quantity = Number(item.quantity);
+                  const available = isAvailable(item);
+                  const selected = selectedIds.includes(
+                    String(item.id)
+                  );
+                  const productHref = item.product?.slug
+                    ? `/products/${item.product.slug}`
+                    : null;
 
                   return (
                     <article
                       key={item.id}
                       className="flex flex-col gap-5 border-b border-[#ded5c8] pb-7 sm:flex-row"
                     >
-                      {/* Product Image */}
-                      <div className="h-40 w-full shrink-0 overflow-hidden bg-[#eee8de] sm:w-32">
-                        {image ? (
-                          <img
-                            src={image}
-                            alt={item.product?.name || "Jewellery"}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center font-serif text-5xl text-[#a17c43]">
-                            E
-                          </div>
-                        )}
+                      {/* Selection + Product Image */}
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          disabled={!available}
+                          onChange={() => toggleItemSelection(item)}
+                          aria-label={`Select ${item.product?.name || "product"}`}
+                          className="mt-3 h-4 w-4 shrink-0 accent-[#a17c43] disabled:cursor-not-allowed disabled:opacity-40"
+                        />
+
+                        <div className="h-40 w-full shrink-0 overflow-hidden bg-[#eee8de] sm:w-32">
+                          {image ? (
+                            productHref ? (
+                              <Link href={productHref}>
+                                <img
+                                  src={image}
+                                  alt={item.product?.name || "Jewellery"}
+                                  className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                                />
+                              </Link>
+                            ) : (
+                              <img
+                                src={image}
+                                alt={item.product?.name || "Jewellery"}
+                                className="h-full w-full object-cover"
+                              />
+                            )
+                          ) : (
+                            <div className="flex h-full items-center justify-center font-serif text-5xl text-[#a17c43]">
+                              E
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {/* Product Details */}
                       <div className="flex flex-1 flex-col justify-between gap-4">
                         <div>
                           <h3 className="font-serif text-xl">
-                            {item.product?.name || "Product unavailable"}
+                            {productHref ? (
+                              <Link
+                                href={productHref}
+                                className="transition hover:text-[#a17c43]"
+                              >
+                                {item.product?.name || "Product unavailable"}
+                              </Link>
+                            ) : (
+                              item.product?.name || "Product unavailable"
+                            )}
                           </h3>
 
                           {item.product?.sku && (
@@ -219,6 +461,12 @@ export default function CartPage() {
                           <p className="mt-3 text-sm text-[#71675c]">
                             {formatPrice(itemPrice)}
                           </p>
+
+                          {!available && (
+                            <p className="mt-2 text-xs text-red-700">
+                              Currently unavailable — please remove this item.
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -228,7 +476,8 @@ export default function CartPage() {
                               type="button"
                               disabled={
                                 quantity <= 1 ||
-                                busyItem === Number(item.id)
+                                busyItem === Number(item.id) ||
+                                !available
                               }
                               onClick={() => updateQuantity(item, -1)}
                               className="h-full w-10 disabled:opacity-30"
@@ -247,7 +496,8 @@ export default function CartPage() {
                                 quantity >= Number(
                                   item.product?.available_stock ?? 0
                                 ) ||
-                                busyItem === Number(item.id)
+                                busyItem === Number(item.id) ||
+                                !available
                               }
                               onClick={() => updateQuantity(item, 1)}
                               className="h-full w-10 disabled:opacity-30"
@@ -257,17 +507,29 @@ export default function CartPage() {
                             </button>
                           </div>
 
-                          {/* Remove */}
-                          <button
-                            type="button"
-                            disabled={busyItem === Number(item.id)}
-                            onClick={() => removeItem(Number(item.id))}
-                            className="text-[10px] tracking-[0.15em] text-[#9b7460] underline underline-offset-4 hover:text-red-700 disabled:opacity-40"
-                          >
-                            {busyItem === Number(item.id)
-                              ? "PLEASE WAIT..."
-                              : "REMOVE"}
-                          </button>
+                          <div className="flex flex-wrap items-center gap-4">
+                            {/* Move to Wishlist */}
+                            <button
+                              type="button"
+                              disabled={busyItem === Number(item.id)}
+                              onClick={() => moveToWishlist(item)}
+                              className="text-[10px] tracking-[0.15em] text-[#a17c43] underline underline-offset-4 hover:text-[#211a14] disabled:opacity-40"
+                            >
+                              MOVE TO WISHLIST
+                            </button>
+
+                            {/* Remove */}
+                            <button
+                              type="button"
+                              disabled={busyItem === Number(item.id)}
+                              onClick={() => removeItem(Number(item.id))}
+                              className="text-[10px] tracking-[0.15em] text-[#9b7460] underline underline-offset-4 hover:text-red-700 disabled:opacity-40"
+                            >
+                              {busyItem === Number(item.id)
+                                ? "PLEASE WAIT..."
+                                : "REMOVE"}
+                            </button>
+                          </div>
                         </div>
                       </div>
 
@@ -296,12 +558,76 @@ export default function CartPage() {
                 Order Summary
               </h2>
 
+
+              {/* Coupon Section */}
+              <div className="mt-7 border-b border-[#e8e0d5] pb-6">
+                <h3 className="mb-3 text-[10px] tracking-[0.18em]">
+                  COUPON CODE
+                </h3>
+
+                {!appliedCoupon ? (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(event) =>
+                        setCouponCode(event.target.value.toUpperCase())
+                      }
+                      placeholder="Enter coupon code"
+                      className="min-w-0 flex-1 border border-[#d8cdbd] bg-[#faf8f4] px-3 py-3 text-xs outline-none focus:border-[#a17c43]"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={applyCoupon}
+                      disabled={couponLoading || !couponCode.trim()}
+                      className="bg-[#211a14] px-4 text-[10px] tracking-wider text-white transition hover:bg-[#a17c43] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {couponLoading ? "..." : "APPLY"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between border border-[#d8cdbd] bg-[#faf8f4] p-3">
+                    <div>
+                      <p className="text-xs font-medium text-[#a17c43]">
+                        {appliedCoupon.code}
+                      </p>
+                      <p className="mt-1 text-xs text-[#82786d]">
+                        Coupon applied
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="text-[10px] tracking-wider text-[#9b7460] underline underline-offset-4 hover:text-red-700"
+                    >
+                      REMOVE
+                    </button>
+                  </div>
+                )}
+
+                {couponMessage && (
+                  <p
+                    role="status"
+                    className={`mt-3 text-xs ${
+                      appliedCoupon
+                        ? "text-green-700"
+                        : "text-[#9b7460]"
+                    }`}
+                  >
+                    {couponMessage}
+                  </p>
+                )}
+              </div>
+
+
               <div className="mt-7 flex justify-between border-b border-[#e8e0d5] pb-5 text-sm">
                 <span className="text-[#82786d]">
-                  Products
+                  Selected products
                 </span>
 
-                <span>{items.length}</span>
+                <span>{selectedItems.length}</span>
               </div>
 
               <div className="mt-5 flex justify-between text-sm">
@@ -310,9 +636,22 @@ export default function CartPage() {
                 </span>
 
                 <span className="font-medium">
-                  {formatPrice(subtotal)}
+                  {formatPrice(selectedSubtotal)}
                 </span>
               </div>
+
+
+              {appliedCoupon && (
+                <div className="mt-5 flex justify-between text-sm">
+                  <span className="text-[#82786d]">
+                    Coupon ({appliedCoupon.code})
+                  </span>
+
+                  <span className="text-green-700">
+                    −{formatPrice(couponDiscount)}
+                  </span>
+                </div>
+              )}
 
               <div className="mt-5 flex justify-between text-sm">
                 <span className="text-[#82786d]">
@@ -330,7 +669,7 @@ export default function CartPage() {
                 </span>
 
                 <span className="font-serif text-xl">
-                  {formatPrice(subtotal)}
+                  {formatPrice(finalTotal)}
                 </span>
               </div>
 
@@ -361,7 +700,9 @@ export default function CartPage() {
         )}
 
         <CartRecommendations
-            excludeProductIds={items.map((item) => Number(item.product_id))}
+          excludeProductIds={items.map((item) =>
+            Number(item.product_id)
+          )}
         />
       </section>
     </main>

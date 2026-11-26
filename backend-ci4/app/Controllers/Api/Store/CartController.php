@@ -59,6 +59,7 @@ class CartController extends BaseController
             $item['product'] = $product ? [
                 'id' => $product['id'],
                 'name' => $product['name'],
+                'slug' => $product['slug'],
                 'sku' => $product['sku'],
                 'image' => $product['featured_image'],
                 'available_stock' => $product['stock'],

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { cartApi } from "@/lib/store/cart-api";
+
 export default function Header({
   variant = "default",
 }: {
@@ -14,6 +16,7 @@ export default function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [cartCount, setCartCount] = useState(0);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 60);
@@ -33,7 +36,7 @@ export default function Header({
         setMenuOpen(false);
         setSearchOpen(false);
       }
-    };
+    }; 
 
     window.addEventListener("keydown", handleEscape);
 
@@ -42,6 +45,44 @@ export default function Header({
       window.removeEventListener("keydown", handleEscape);
     };
   }, [menuOpen, searchOpen]);
+
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCartCount() {
+      try {
+        const response = await cartApi.get();
+
+        const totalQuantity = (response.data || []).reduce(
+          (total, item) => total + Number(item.quantity || 0),
+          0
+        );
+
+        if (active) {
+          setCartCount(totalQuantity);
+        }
+      } catch {
+        if (active) {
+          setCartCount(0);
+        }
+      }
+    }
+
+    loadCartCount();
+
+    window.addEventListener("elarvyn-cart-updated", loadCartCount);
+
+    return () => {
+      active = false;
+      window.removeEventListener(
+        "elarvyn-cart-updated",
+        loadCartCount
+      );
+    };
+  }, []);
+
+
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -168,8 +209,9 @@ export default function Header({
             {/* Shopping Bag / Cart */}
             <a
               href="/cart"
-              aria-label="Shopping Bag"
+              aria-label={`Shopping Bag${cartCount > 0 ? `, ${cartCount} items` : ""}`}
               title="Shopping Bag"
+              className="relative"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -184,6 +226,17 @@ export default function Header({
                 <path d="M4 8h16l-1.2 12H5.2L4 8Z" />
                 <path d="M9 8V6a3 3 0 0 1 6 0v2" />
               </svg>
+
+              {cartCount > 0 && (
+                <span
+                  className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#a17c43] px-1 text-[10px] font-medium leading-none text-white"
+                  aria-hidden="true"
+                >
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+
+
             </a>
           </div>
 

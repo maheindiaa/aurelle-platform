@@ -3,32 +3,28 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+
 import Header from "@/components/Header";
 import ProductInfo from "@/components/store/product/ProductInfo";
+import ProductGallery from "@/components/store/product/ProductGallery";
+
+import type { Product } from "@/types/store/product";
+
+import ProductRecommendations from "@/components/store/product/ProductRecommendations";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 
-type Product = {
-  id: number | string;
-  name: string;
-  slug: string;
-  sku?: string | null;
-  description?: string | null;
-  category?: string | null;
-  material?: string | null;
-  gender?: string | null;
-  price: string | number;
-  compare_at_price?: string | number | null;
-  stock: string | number;
-  featured_image?: string | null;
-  status: string;
-};
-
-type ApiResponse = {
+type ProductListResponse = {
   status: string;
   data: Product[];
+};
+
+type ProductDetailResponse = {
+  status: string;
+  message?: string;
+  data: Product;
 };
 
 export default function ProductDetailPage() {
@@ -39,7 +35,6 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch product details
   useEffect(() => {
     const controller = new AbortController();
 
@@ -48,6 +43,7 @@ export default function ProductDetailPage() {
         setLoading(true);
         setError("");
 
+        // Step 1: Fetch product list
         const response = await fetch(
           `${API_BASE_URL}/api/products`,
           {
@@ -63,7 +59,8 @@ export default function ProductDetailPage() {
           throw new Error("Unable to load product details.");
         }
 
-        const result: ApiResponse = await response.json();
+        const result: ProductListResponse =
+          await response.json();
 
         if (
           result.status !== "success" ||
@@ -72,6 +69,7 @@ export default function ProductDetailPage() {
           throw new Error("Invalid product response.");
         }
 
+        // Step 2: Find product using slug
         const selectedProduct = result.data.find(
           (item) =>
             item.slug === slug &&
@@ -79,12 +77,51 @@ export default function ProductDetailPage() {
         );
 
         if (!selectedProduct) {
-          throw new Error("This product is currently unavailable.");
+          throw new Error(
+            "This product is currently unavailable."
+          );
         }
 
-        setProduct(selectedProduct);
+        // Step 3: Fetch complete product details
+        const detailResponse = await fetch(
+          `${API_BASE_URL}/api/products/${selectedProduct.id}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+            headers: {
+              Accept: "application/json",
+            },
+          }
+        );
+
+        if (!detailResponse.ok) {
+          throw new Error(
+            "Unable to load complete product details."
+          );
+        }
+
+        const detailResult: ProductDetailResponse =
+          await detailResponse.json();
+
+        if (
+          detailResult.status !== "success" ||
+          !detailResult.data
+        ) {
+          throw new Error(
+            "Invalid product detail response."
+          );
+        }
+
+        // Step 4: Combine listing and detail data
+        setProduct({
+          ...selectedProduct,
+          ...detailResult.data,
+        });
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
+        if (
+          err instanceof Error &&
+          err.name === "AbortError"
+        ) {
           return;
         }
 
@@ -106,20 +143,6 @@ export default function ProductDetailPage() {
 
     return () => controller.abort();
   }, [slug]);
-
-  // Product image URL
-  function getImageUrl(path?: string | null) {
-    if (!path) return "";
-
-    if (
-      path.startsWith("http://") ||
-      path.startsWith("https://")
-    ) {
-      return path;
-    }
-
-    return `${API_BASE_URL}/${path.replace(/^\/+/, "")}`;
-  }
 
   // Loading state
   if (loading) {
@@ -152,7 +175,8 @@ export default function ProductDetailPage() {
           </h1>
 
           <p className="mt-4 max-w-md text-sm leading-7 text-[#82786d]">
-            {error || "This jewellery piece could not be found."}
+            {error ||
+              "This jewellery piece could not be found."}
           </p>
 
           <Link
@@ -165,8 +189,6 @@ export default function ProductDetailPage() {
       </main>
     );
   }
-
-  const image = getImageUrl(product.featured_image);
 
   return (
     <main className="min-h-screen bg-[#f8f5ef] pt-28 text-[#211a14]">
@@ -204,45 +226,29 @@ export default function ProductDetailPage() {
 
       {/* Product Section */}
       <section className="mx-auto grid max-w-[1440px] grid-cols-1 gap-10 px-5 pb-20 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-16">
-
-        {/* Product Image */}
+        {/* Product Gallery */}
         <div className="min-w-0">
-          <div className="relative aspect-[4/5] overflow-hidden bg-[#eee8de]">
-            {image ? (
-              <img
-                src={image}
-                alt={product.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <span className="font-serif text-8xl text-[#a17c43]">
-                  E
-                </span>
-              </div>
-            )}
-
-            <span className="absolute left-5 top-5 bg-[#f8f5ef]/90 px-4 py-2 text-[9px] tracking-[0.2em] text-[#8b7657]">
-              ELARVYN EXCLUSIVE
-            </span>
-          </div>
-
-          <p className="mt-4 text-center text-[10px] tracking-[0.2em] text-[#958879]">
-            CRAFTED TO BE TREASURED
-          </p>
+          <ProductGallery
+            name={product.name}
+            featuredImage={product.featured_image}
+            images={product.images}
+            videos={product.videos}
+          />
         </div>
 
         {/* Product Information */}
         <div className="flex flex-col justify-center py-3 lg:py-10">
           <ProductInfo product={product} />
         </div>
-
       </section>
+
+
+      {/* Product Recommendations */}
+      <ProductRecommendations product={product} />
 
       {/* Brand Promise */}
       <section className="border-t border-[#e5ddd1] bg-[#f1ece3] px-5 py-12 sm:px-8 lg:px-16">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 text-center sm:grid-cols-3">
-
           <div>
             <p className="font-serif text-lg text-[#a17c43]">
               01
@@ -284,7 +290,6 @@ export default function ProductDetailPage() {
               Made to be treasured.
             </p>
           </div>
-
         </div>
       </section>
     </main>
