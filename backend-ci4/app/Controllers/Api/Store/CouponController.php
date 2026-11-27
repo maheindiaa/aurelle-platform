@@ -11,6 +11,59 @@ class CouponController extends BaseController
     /**
      * POST /api/coupons/apply
      */
+    public function available()
+    {
+        $db = \Config\Database::connect();
+        $now = date('Y-m-d H:i:s');
+
+        $builder = $db->table('coupons')
+            ->select([
+                'id',
+                'code',
+                'description',
+                'discount_type',
+                'discount_value',
+                'minimum_order_amount',
+                'maximum_discount',
+                'starts_at',
+                'expires_at',
+            ])
+            ->where('store_id', $this->storeId)
+            ->where('is_active', 1);
+
+        // Coupon start date
+        $builder->groupStart()
+            ->where('starts_at', null)
+            ->orWhere('starts_at <=', $now)
+            ->groupEnd();
+
+        // Coupon expiry date
+        $builder->groupStart()
+            ->where('expires_at', null)
+            ->orWhere('expires_at >=', $now)
+            ->groupEnd();
+
+        // Usage limit
+        $builder->groupStart()
+            ->where('usage_limit', null)
+            ->orWhere('usage_count < usage_limit', null, false)
+            ->groupEnd();
+
+        $coupons = $builder
+            ->orderBy('id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Available coupons fetched successfully.',
+            'data' => [
+                'coupons' => $coupons,
+                'total' => count($coupons),
+            ],
+        ]);
+    }
+
     public function apply()
     {
         $data = $this->request->getJSON(true) ?? [];

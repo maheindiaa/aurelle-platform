@@ -74,29 +74,27 @@ async function cartRequest(
   return data;
 }
 
-// Coupon API response
-export interface CouponApplyResponse {
-  success: boolean;
+export interface CouponApplyData {
+  coupon_id: number;
+  code: string;
+  description?: string | null;
+  discount_type: "percentage" | "fixed";
+  discount_value: number | string;
+  subtotal: number | string;
+  discount_amount: number | string;
+  total: number | string;
+}
+
+interface CouponApplyApiResponse {
+  status: "success" | "error";
   message?: string;
-  coupon?: {
-    id?: number;
-    coupon_id?: number;
-    code: string;
-    description?: string;
-    discount_type?: "percentage" | "fixed";
-    discount_value?: number;
-  };
-  coupon_id?: number;
-  code?: string;
-  subtotal: number;
-  discount_amount: number;
-  total: number;
+  data?: CouponApplyData;
 }
 
 async function applyCouponRequest(
   code: string
-): Promise<CouponApplyResponse> {
-  // Ensure cart token exists
+): Promise<CouponApplyData> {
+  // Ensure a cart token exists before applying the coupon.
   await cartApi.get();
 
   const cartToken = getSavedToken();
@@ -118,13 +116,20 @@ async function applyCouponRequest(
     cache: "no-store",
   });
 
-  const data: CouponApplyResponse = await response.json();
+  const result: CouponApplyApiResponse = await response.json();
 
-  if (!response.ok || !data.success) {
-    throw new Error(data.message || "Unable to apply coupon.");
+  // CI4 returns status:"success" and the coupon result inside data.
+  if (
+    !response.ok ||
+    result.status !== "success" ||
+    !result.data
+  ) {
+    throw new Error(
+      result.message || "Unable to apply coupon."
+    );
   }
 
-  return data;
+  return result.data;
 }
 
 export const cartApi = {

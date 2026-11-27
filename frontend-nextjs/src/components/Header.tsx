@@ -278,6 +278,10 @@ export default function Header({
           <a href="#new-arrivals" onClick={closeMenu}>New Arrivals</a>
           <a href="#categories" onClick={closeMenu}>Jewellery</a>
           <a href="#collections" onClick={closeMenu}>Collections</a>
+          {/* Offers & Privileges */}
+          <a href="/offers" onClick={closeMenu}>
+            Offers & Privileges
+          </a>
           <a href="#story" onClick={closeMenu}>The House</a>
 
           <div className="drawer-divider" />

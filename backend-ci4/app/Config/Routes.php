@@ -597,3 +597,44 @@ $routes->group('api', ['filter' => 'cors'], static function ($routes) {
     );
 });
 
+
+
+ // ==========================================
+// PUBLIC STORE COUPON API
+// ==========================================
+$routes->group('api', ['filter' => 'cors'], static function ($routes) {
+
+    // AVAILABLE COUPONS FOR CUSTOMERS
+    $routes->get(
+        'coupons/available',
+        'Api\Store\CouponController::available'
+    );
+
+    // APPLY COUPON
+    $routes->post(
+        'coupons/apply',
+        'Api\Store\CouponController::apply'
+    );
+
+    // CORS PREFLIGHT - AVAILABLE COUPONS
+    $routes->options(
+        'coupons/available',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    // CORS PREFLIGHT - APPLY COUPON
+    $routes->options(
+        'coupons/apply',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+});
+
+
+
+
+
+
+
+
+
