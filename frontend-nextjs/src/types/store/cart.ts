@@ -1,6 +1,7 @@
 ﻿export type CartProduct = {
   id: number | string;
   name: string;
+  slug?: string | null;
   sku?: string | null;
   image?: string | null;
   available_stock: number | string;
@@ -24,3 +25,4 @@ export type CartResponse = {
   subtotal?: number;
   data?: CartItem[];
 };
+

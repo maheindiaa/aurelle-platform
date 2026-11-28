@@ -1,0 +1,3348 @@
+
+
+========== src/app/checkout/page.tsx ==========
+
+
+"use client";
+
+import { useState } from "react";
+
+import ContactInformation from "@/components/store/checkout/ContactInformation";
+import DeliveryAddress from "@/components/store/checkout/DeliveryAddress";
+import DeliveryOption from "@/components/store/checkout/DeliveryOption";
+import OrderSummary from "@/components/store/checkout/OrderSummary";
+
+import type {
+  Address,
+  ContactDetails,
+  DeliveryOptionValue,
+} from "@/components/store/checkout/checkout-types";
+
+export default function CheckoutPage() {
+  const [contact, setContact] = useState<ContactDetails>({
+    fullName: "",
+    phone: "",
+    email: "",
+  });
+
+  const [selectedAddress, setSelectedAddress] =
+    useState<Address | null>(null);
+
+  const [delivery, setDelivery] =
+    useState<DeliveryOptionValue>("standard");
+
+  function continueToPayment() {
+    if (
+      !contact.fullName.trim() ||
+      !contact.phone.trim() ||
+      !contact.email.trim()
+    ) {
+      alert("Please complete your contact information.");
+      return;
+    }
+
+    if (!selectedAddress) {
+      alert("Please select a delivery address.");
+      return;
+    }
+
+    sessionStorage.setItem(
+      "elarvyn_checkout_contact",
+      JSON.stringify(contact)
+    );
+
+    sessionStorage.setItem(
+      "elarvyn_checkout_address_id",
+      String(selectedAddress.id)
+    );
+
+    sessionStorage.setItem(
+      "elarvyn_checkout_address",
+      JSON.stringify(selectedAddress)
+    );
+
+    sessionStorage.setItem(
+      "elarvyn_checkout_delivery",
+      delivery
+    );
+
+    window.location.href = "/checkout/payment";
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f8f6f1] text-[#24211d]">
+      <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-8 border-b border-[#e5dfd4] pb-5">
+          <p className="mb-2 text-xs font-medium uppercase tracking-[0.22em] text-[#9b8053]">
+            ELARVYN · Fine Jewellery House
+          </p>
+
+          <h1 className="text-xl font-medium">Checkout</h1>
+
+          <p className="mt-2 text-sm text-[#777168]">
+            Complete your details to proceed with your order.
+          </p>
+        </div>
+
+        <div className="mb-8 flex items-center gap-3 text-xs sm:text-sm">
+          <span className="font-medium">1. Information</span>
+          <div className="h-px flex-1 bg-[#d9d1c4]" />
+          <span className="text-[#777168]">2. Payment</span>
+          <div className="h-px flex-1 bg-[#d9d1c4]" />
+          <span className="text-[#777168]">3. Confirmation</span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="space-y-5">
+            <section className="border border-[#e5dfd4] bg-white p-4 sm:p-6">
+              <ContactInformation
+                value={contact}
+                onChange={setContact}
+              />
+            </section>
+
+            <section className="border border-[#e5dfd4] bg-white p-4 sm:p-6">
+              <DeliveryAddress
+                selectedAddress={selectedAddress}
+                onSelect={setSelectedAddress}
+              />
+            </section>
+
+            <section className="border border-[#e5dfd4] bg-white p-4 sm:p-6">
+              <DeliveryOption
+                value={delivery}
+                onChange={setDelivery}
+              />
+            </section>
+          </div>
+
+          <aside className="h-fit border border-[#e5dfd4] bg-white p-4 sm:p-6 lg:sticky lg:top-6">
+            <OrderSummary
+              itemCount={0}
+              subtotal={0}
+              discount={0}
+              deliveryCharge={0}
+              onContinue={continueToPayment}
+              disabled={!selectedAddress}
+            />
+          </aside>
+        </div>
+
+        <div className="mt-8 border-t border-[#e5dfd4] pt-5">
+          <p className="text-center text-xs text-[#777168]">
+            ELARVYN · Timeless by Design. Eternal by Nature.
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+
+
+========== src/app/cart/page.tsx ==========
+
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import Header from "@/components/Header";
+import { cartApi } from "@/lib/store/cart-api";
+import { getMediaUrl } from "@/lib/store/media";
+import type { CartItem } from "@/types/store/cart";
+import CartRecommendations from "@/components/store/product/CartRecommendations";
+
+type AppliedCoupon = {
+  code: string;
+  discount_amount: number;
+};
+
+type AvailableCoupon = {
+  id: number;
+  code: string;
+  description: string | null;
+  discount_type: "percentage" | "fixed";
+  discount_value: number | string;
+  minimum_order_amount: number | string;
+};
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+export default function CartPage() {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyItem, setBusyItem] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  // Coupon states
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] =
+    useState<AppliedCoupon | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponMessage, setCouponMessage] = useState("");
+
+  const [availableCoupons, setAvailableCoupons] =
+    useState<AvailableCoupon[]>([]);
+
+  const [couponsLoading, setCouponsLoading] =
+    useState(true);
+
+  const formatPrice = (value: number | string) =>
+    `₹${Number(value).toLocaleString("en-IN")}`;
+
+  const isAvailable = (item: CartItem) =>
+    Number(item.product?.available_stock ?? 0) >=
+    Number(item.quantity);
+
+  const syncCart = (cartItems: CartItem[]) => {
+    setItems(cartItems);
+
+    setSelectedIds((previous) => {
+      const validIds = cartItems
+        .filter(isAvailable)
+        .map((item) => String(item.id));
+
+      if (previous.length === 0) {
+        return validIds;
+      }
+
+      return previous.filter((id) =>
+        validIds.includes(id)
+      );
+    });
+  };
+
+  const loadCart = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await cartApi.get();
+      const cartItems = response.data || [];
+
+      setItems(cartItems);
+
+      setSelectedIds(
+        cartItems
+          .filter(isAvailable)
+          .map((item) => String(item.id))
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load your shopping bag."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCart();
+  }, [loadCart]);
+
+  // Fetch active customer coupons from the public Store API.
+  useEffect(() => {
+    let active = true;
+
+    async function loadAvailableCoupons() {
+      try {
+        setCouponsLoading(true);
+
+        const response = await fetch(
+          `${API_BASE_URL}/api/coupons/available`,
+          { cache: "no-store" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "success") {
+          throw new Error("Unable to load available offers.");
+        }
+
+        if (active) {
+          setAvailableCoupons(
+            Array.isArray(result.data?.coupons)
+              ? result.data.coupons
+              : []
+          );
+        }
+      } catch {
+        if (active) setAvailableCoupons([]);
+      } finally {
+        if (active) setCouponsLoading(false);
+      }
+    }
+
+    loadAvailableCoupons();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Auto-apply coupon selected from the Offers page.
+  useEffect(() => {
+    if (loading || items.length === 0) return;
+
+    const pendingCode = localStorage.getItem(
+      "elarvyn_pending_coupon"
+    );
+
+    if (!pendingCode) return;
+
+    localStorage.removeItem(
+      "elarvyn_pending_coupon"
+    );
+
+    setCouponCode(pendingCode);
+    applyCoupon(pendingCode);
+  }, [loading, items.length]);
+
+  const selectedItems = items.filter((item) =>
+    selectedIds.includes(String(item.id))
+  );
+
+  const selectedSubtotal = selectedItems.reduce(
+    (total, item) =>
+      total +
+      Number(item.unit_price) *
+        Number(item.quantity),
+    0
+  );
+
+  const eligibleCoupons = availableCoupons.filter(
+    (coupon) =>
+      selectedSubtotal >=
+      Number(coupon.minimum_order_amount || 0)
+  );
+
+  const couponDiscount = appliedCoupon
+    ? Math.min(
+        Number(appliedCoupon.discount_amount),
+        selectedSubtotal
+      )
+    : 0;
+
+  const finalTotal = Math.max(
+    0,
+    selectedSubtotal - couponDiscount
+  );
+
+  const allAvailableSelected =
+    items.filter(isAvailable).length > 0 &&
+    items
+      .filter(isAvailable)
+      .every((item) =>
+        selectedIds.includes(String(item.id))
+      );
+
+  function toggleItemSelection(item: CartItem) {
+    if (!isAvailable(item)) {
+      setError("This product is currently out of stock.");
+      return;
+    }
+
+    const itemId = String(item.id);
+
+    setError("");
+    setCouponMessage("");
+
+    // Coupon is based on the full cart.
+    // Reapply it if selection changes.
+    if (appliedCoupon) {
+      setAppliedCoupon(null);
+      setCouponMessage(
+        "Product selection changed. Please reapply your coupon."
+      );
+    }
+
+    setSelectedIds((previous) =>
+      previous.includes(itemId)
+        ? previous.filter((id) => id !== itemId)
+        : [...previous, itemId]
+    );
+  }
+
+  function toggleSelectAll() {
+    const availableItems = items.filter(isAvailable);
+    const availableIds = availableItems.map((item) =>
+      String(item.id)
+    );
+
+    const allSelected = availableIds.every((id) =>
+      selectedIds.includes(id)
+    );
+
+    setSelectedIds(
+      allSelected ? [] : availableIds
+    );
+
+    if (appliedCoupon) {
+      setAppliedCoupon(null);
+      setCouponMessage(
+        "Product selection changed. Please reapply your coupon."
+      );
+    }
+  }
+
+  async function updateQuantity(
+    item: CartItem,
+    change: number
+  ) {
+    const currentQuantity = Number(item.quantity);
+    const newQuantity = currentQuantity + change;
+
+    if (newQuantity < 1) return;
+
+    const stock = Number(
+      item.product?.available_stock ?? 0
+    );
+
+    if (newQuantity > stock) {
+      setError(
+        `Only ${stock} pieces are currently available.`
+      );
+      return;
+    }
+
+    try {
+      setBusyItem(Number(item.id));
+      setError("");
+
+      const response = await cartApi.update(
+        Number(item.id),
+        newQuantity
+      );
+
+      syncCart(response.data || []);
+
+      if (appliedCoupon) {
+        setAppliedCoupon(null);
+        setCouponMessage(
+          "Cart quantity changed. Please reapply your coupon."
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to update quantity."
+      );
+    } finally {
+      setBusyItem(null);
+    }
+  }
+
+  async function removeItem(itemId: number) {
+    try {
+      setBusyItem(itemId);
+      setError("");
+
+      const response = await cartApi.remove(itemId);
+
+      syncCart(response.data || []);
+
+      setSelectedIds((previous) =>
+        previous.filter(
+          (id) => id !== String(itemId)
+        )
+      );
+
+      if (appliedCoupon) {
+        setAppliedCoupon(null);
+        setCouponMessage(
+          "Cart updated. Please reapply your coupon."
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to remove this product."
+      );
+    } finally {
+      setBusyItem(null);
+    }
+  }
+
+  
+  async function applyCoupon(code?: string) {
+    const enteredCode = (code || couponCode)
+      .trim()
+      .toUpperCase();
+
+    if (!enteredCode) {
+      setCouponMessage("Please enter a coupon code.");
+      return;
+    }
+
+    const allItemsSelected =
+      items.length > 0 &&
+      items.every((item) =>
+        selectedIds.includes(String(item.id))
+      );
+
+    if (!allItemsSelected) {
+      setCouponMessage(
+        "Please select all cart products before applying a coupon."
+      );
+      return;
+    }
+
+    try {
+      setCouponLoading(true);
+      setCouponMessage("");
+      setError("");
+
+      const response: any =
+        await cartApi.applyCoupon(enteredCode);
+
+      // Backend response ko safely extract karo
+      const couponData =
+        response?.data?.data ??
+        response?.data ??
+        response;
+
+      const appliedCode = String(
+        couponData?.code ||
+        couponData?.coupon?.code ||
+        enteredCode
+      );
+
+      const discountAmount = Number(
+        couponData?.discount_amount ??
+        couponData?.discountAmount ??
+        couponData?.coupon?.discount_amount ??
+        0
+      );
+
+      if (
+        !Number.isFinite(discountAmount) ||
+        discountAmount <= 0
+      ) {
+        throw new Error(
+          "Coupon discount could not be calculated."
+        );
+      }
+
+      // Applied coupon state
+      setAppliedCoupon({
+        code: appliedCode,
+        discount_amount: discountAmount,
+      });
+
+      setCouponCode(appliedCode);
+
+      // Keep confirmation outside the applied coupon box.
+      setCouponMessage(
+        `Coupon applied successfully. You saved ${formatPrice(discountAmount)}.`
+      );
+
+      localStorage.removeItem(
+        "elarvyn_pending_coupon"
+      );
+    } catch (err) {
+      setAppliedCoupon(null);
+
+      setCouponMessage(
+        err instanceof Error
+          ? err.message
+          : "Unable to apply coupon."
+      );
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
+  function removeCoupon() {
+    setAppliedCoupon(null);
+    setCouponCode("");
+    setCouponMessage("Coupon removed successfully.");
+
+    localStorage.removeItem(
+      "elarvyn_pending_coupon"
+    );
+  }
+
+  async function moveToWishlist(item: CartItem) {
+    try {
+      setError("");
+
+      const saved = JSON.parse(
+        localStorage.getItem(
+          "elarvyn_wishlist"
+        ) || "[]"
+      );
+
+      const wishlistItems = Array.isArray(saved)
+        ? saved
+        : [];
+
+      const productId = String(item.product_id);
+
+      const alreadyExists = wishlistItems.some(
+        (product: {
+          id: number | string;
+        }) => String(product.id) === productId
+      );
+
+      if (!alreadyExists) {
+        wishlistItems.push({
+          id: item.product?.id,
+          name: item.product?.name,
+          slug: item.product?.slug,
+          price: item.unit_price,
+          featured_image: item.product?.image,
+        });
+
+        localStorage.setItem(
+          "elarvyn_wishlist",
+          JSON.stringify(wishlistItems)
+        );
+
+        window.dispatchEvent(
+          new Event("elarvyn-wishlist-updated")
+        );
+      }
+
+      await removeItem(Number(item.id));
+    } catch {
+      setError(
+        "Unable to move this product to wishlist."
+      );
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f8f5ef] text-[#211a14]">
+      <Header variant="inner" />
+
+      <section className="mx-auto max-w-[1200px] px-4 pb-12 pt-28 sm:px-8 sm:pb-20 sm:pt-36 lg:px-12">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-5 text-[10px] tracking-[0.12em] text-[#928477] sm:mb-8 sm:text-xs sm:tracking-[0.15em]"
+        >
+          <Link
+            href="/"
+            className="hover:text-[#a17c43]"
+          >
+            HOME
+          </Link>
+
+          <span className="mx-3">/</span>
+
+          <span className="text-[#a17c43]">
+            SHOPPING BAG
+          </span>
+        </nav>
+
+        {/* Page Heading */}
+        <div className="mb-7 text-center sm:mb-12">
+          <p className="text-xs tracking-[0.35em] text-[#a17c43]">
+            ELARVYN · FINE JEWELLERY HOUSE
+          </p>
+
+          <h1 className="mt-3 font-serif text-3xl sm:mt-4 sm:text-5xl">
+            Your Shopping Bag
+          </h1>
+
+          <p className="mt-2 text-xs text-[#82786d] sm:mt-4 sm:text-sm">
+            Thoughtfully selected pieces, waiting to be yours.
+          </p>
+        </div>
+
+        {loading ? (
+          <div className="py-24 text-center">
+            <p className="font-serif text-xl text-[#a17c43]">
+              Preparing your shopping bag...
+            </p>
+          </div>
+        ) : items.length === 0 ? (
+          /* Empty Cart */
+          <div className="border border-[#e5ded2] bg-white px-6 py-20 text-center">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-[#dfd2bd] font-serif text-4xl text-[#b18b57]">
+              ♡
+            </div>
+
+            <h2 className="mt-7 font-serif text-3xl">
+              Your bag is waiting
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-[#70665b]">
+              Discover timeless jewellery and add the pieces
+              that speak to you.
+            </p>
+
+            <Link
+              href="/products"
+              className="mt-8 inline-block bg-[#211a14] px-9 py-4 text-xs tracking-[0.2em] text-white transition hover:bg-[#a17c43]"
+            >
+              EXPLORE JEWELLERY
+            </Link>
+          </div>
+        ) : (
+          /* Cart Products */
+          <div className="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-[1fr_350px] lg:gap-12">
+            <div>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#ded5c8] pb-4">
+                <div>
+                  <h2 className="text-xs tracking-[0.2em]">
+                    YOUR SELECTION
+                  </h2>
+
+                  <p className="mt-2 text-xs text-[#82786d]">
+                    {selectedItems.length} of {items.length} selected
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleSelectAll}
+                  className="text-xs tracking-[0.15em] text-[#a17c43] underline underline-offset-4 hover:text-[#211a14]"
+                >
+                  {allAvailableSelected
+                    ? "DESELECT ALL"
+                    : "SELECT AVAILABLE"}
+                </button>
+              </div>
+
+              <div className="space-y-7">
+                {items.map((item) => {
+                  const image = getMediaUrl(
+                    item.product?.image
+                  );
+
+                  const itemPrice = Number(
+                    item.unit_price
+                  );
+
+                  const quantity = Number(
+                    item.quantity
+                  );
+
+                  const available = isAvailable(item);
+
+                  const selected = selectedIds.includes(
+                    String(item.id)
+                  );
+
+                  const productHref =
+                    item.product?.slug
+                      ? `/products/${item.product.slug}`
+                      : null;
+
+                  return (
+                    <article
+                      key={item.id}
+                      className="flex flex-row items-start gap-3 border-b border-[#ded5c8] pb-5 sm:gap-5 sm:pb-7"
+                    >
+                      {/* Selection + Product Image */}
+                      <div className="flex items-start gap-2 sm:gap-3">
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          disabled={!available}
+                          onChange={() =>
+                            toggleItemSelection(item)
+                          }
+                          aria-label={`Select ${
+                            item.product?.name ||
+                            "product"
+                          }`}
+                          className="mt-3 h-4 w-4 shrink-0 accent-[#a17c43] disabled:cursor-not-allowed disabled:opacity-40"
+                        />
+
+                        <div className="h-[92px] w-[72px] min-w-[72px] shrink-0 overflow-hidden bg-[#eee8de] sm:h-40 sm:w-32 sm:min-w-0">
+                          {image ? (
+                            productHref ? (
+                              <Link href={productHref}>
+                                <img
+                                  src={image}
+                                  alt={
+                                    item.product?.name ||
+                                    "Jewellery"
+                                  }
+                                  className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                                />
+                              </Link>
+                            ) : (
+                              <img
+                                src={image}
+                                alt={
+                                  item.product?.name ||
+                                  "Jewellery"
+                                }
+                                className="h-full w-full object-cover"
+                              />
+                            )
+                          ) : (
+                            <div className="flex h-full items-center justify-center font-serif text-5xl text-[#a17c43]">
+                              E
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Product Details */}
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:gap-4">
+                        <div>
+                          <h3 className="font-serif text-base leading-snug sm:text-xl">
+                            {productHref ? (
+                              <Link
+                                href={productHref}
+                                className="transition hover:text-[#a17c43]"
+                              >
+                                {item.product?.name ||
+                                  "Product unavailable"}
+                              </Link>
+                            ) : (
+                              item.product?.name ||
+                              "Product unavailable"
+                            )}
+                          </h3>
+
+                          {item.product?.sku && (
+                            <p className="mt-2 text-xs tracking-wider text-[#928477]">
+                              SKU: {item.product.sku}
+                            </p>
+                          )}
+
+                          <p className="mt-3 text-sm text-[#71675c]">
+                            {formatPrice(itemPrice)}
+                          </p>
+
+                          {!available && (
+                            <p className="mt-2 text-xs text-red-700">
+                              Currently unavailable — please remove this item.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+                          {/* Quantity */}
+                          <div className="flex h-8 items-center border border-[#d8cdbd] sm:h-10">
+                            <button
+                              type="button"
+                              disabled={
+                                quantity <= 1 ||
+                                busyItem === Number(item.id) ||
+                                !available
+                              }
+                              onClick={() =>
+                                updateQuantity(item, -1)
+                              }
+                              className="h-full w-8 text-sm disabled:opacity-30 sm:w-10"
+                              aria-label="Decrease quantity"
+                            >
+                              −
+                            </button>
+
+                            <span className="w-6 text-center text-xs sm:w-8 sm:text-sm">
+                              {quantity}
+                            </span>
+
+                            <button
+                              type="button"
+                              disabled={
+                                quantity >=
+                                  Number(
+                                    item.product?.available_stock ??
+                                      0
+                                  ) ||
+                                busyItem === Number(item.id) ||
+                                !available
+                              }
+                              onClick={() =>
+                                updateQuantity(item, 1)
+                              }
+                              className="h-full w-8 text-sm disabled:opacity-30 sm:w-10"
+                              aria-label="Increase quantity"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-3 whitespace-nowrap">
+                            {/* Move to Wishlist */}
+                            <button
+                              type="button"
+                              disabled={
+                                busyItem === Number(item.id)
+                              }
+                              onClick={() =>
+                                moveToWishlist(item)
+                              }
+                              className="whitespace-nowrap text-[10px] font-medium tracking-[0.04em] text-[#9b7460] underline underline-offset-4 transition-colors duration-200 hover:text-red-700 disabled:opacity-40 sm:text-xs sm:tracking-[0.1em]"
+                            >
+                              MOVE TO WISHLIST
+                            </button>
+
+                            {/* Remove */}
+                            <button
+                              type="button"
+                              disabled={
+                                busyItem === Number(item.id)
+                              }
+                              onClick={() =>
+                                removeItem(Number(item.id))
+                              }
+                              className="text-xs tracking-[0.15em] text-[#9b7460] underline underline-offset-4 hover:text-red-700 disabled:opacity-40"
+                            >
+                              {busyItem === Number(item.id)
+                                ? "PLEASE WAIT..."
+                                : "REMOVE"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Line Total */}
+                      <div className="hidden min-w-0 text-right sm:block sm:min-w-28">
+                        <p className="font-serif text-lg">
+                          {formatPrice(
+                            Number(item.line_total)
+                          )}
+                        </p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <Link
+                href="/products"
+                className="mt-8 inline-block text-xs tracking-[0.2em] text-[#a17c43] hover:underline"
+              >
+                ← CONTINUE SHOPPING
+              </Link>
+            </div>
+
+            {/* Order Summary */}
+            <aside className="h-fit border border-[#ded5c8] bg-[#fffdf9] p-4 shadow-[0_8px_30px_rgba(48,35,20,0.06)] sm:p-7">
+              <h2 className="font-serif text-xl sm:text-2xl">
+                Order Summary
+              </h2>
+
+              {/* Coupon Section */}
+              <div className="mt-7 border-b border-[#e8e0d5] pb-6">
+                <h3 className="mb-3 text-xs tracking-[0.18em]">
+                  COUPON CODE
+                </h3>
+
+                {!appliedCoupon ? (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(event) =>
+                        setCouponCode(
+                          event.target.value.toUpperCase()
+                        )
+                      }
+                      placeholder="Enter coupon code"
+                      className="min-w-0 flex-1 border border-[#d8cdbd] bg-[#faf8f4] px-3 py-3 text-xs outline-none focus:border-[#a17c43]"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => applyCoupon()}
+                      disabled={
+                        couponLoading ||
+                        !couponCode.trim()
+                      }
+                      className="min-h-10 shrink-0 rounded-sm border border-[#211a14] bg-[#211a14] px-4 text-[11px] font-semibold tracking-[0.12em] text-white shadow-[0_3px_10px_rgba(33,26,20,0.18)] transition-all duration-300 hover:!border-[#a17c43] hover:!bg-[#a17c43] hover:shadow-[0_5px_16px_rgba(161,124,67,0.25)] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#b99a68] focus:ring-offset-2 disabled:cursor-not-allowed disabled:border-[#211a14] disabled:bg-[#211a14] disabled:text-white disabled:opacity-100 sm:px-5"
+                    >
+                      {couponLoading
+                        ? "APPLYING..."
+                        : "APPLY"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-3 border border-[#d8cdbd] bg-[#fffaf1] p-4">
+                    <div>
+                      <p className="text-xs font-medium text-[#a17c43]">
+                        {appliedCoupon.code}
+                      </p>
+
+                      <p className="mt-1 text-xs text-[#82786d]">
+                        APPLIED
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="text-xs tracking-wider text-[#9b7460] underline underline-offset-4 hover:text-red-700"
+                    >
+                      REMOVE
+                    </button>
+                  </div>
+                )}
+
+                {couponMessage && (
+                  <p
+                    role="status"
+                    className={`mt-3 text-xs ${
+                      appliedCoupon
+                        ? "text-green-700"
+                        : "text-[#9b7460]"
+                    }`}
+                  >
+                    {couponMessage}
+                  </p>
+                )}
+
+                <div className="mt-5">
+                    <p className="mb-3 text-xs tracking-[0.15em] text-[#82786d]">
+                      AVAILABLE OFFERS
+                    </p>
+
+                    {couponsLoading ? (
+                      <p className="text-xs text-[#82786d]">
+                        Loading offers...
+                      </p>
+                    ) : eligibleCoupons.length === 0 ? (
+                      <p className="text-xs leading-6 text-[#82786d]">
+                        No eligible offers for your current order.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {eligibleCoupons.map((coupon) => (
+                          <div
+                            key={coupon.id}
+                            className="border border-[#e3d8c8] bg-[#fffdf9] p-4 transition-colors hover:border-[#b99a68]"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="text-xs font-medium tracking-wider text-[#a17c43]">
+                                  {coupon.code}
+                                </p>
+                                {coupon.description && (
+                                  <p className="mt-1 text-xs leading-5 text-[#82786d]">
+                                    {coupon.description}
+                                  </p>
+                                )}
+                                <p className="mt-1 text-xs text-[#82786d]">
+                                  {coupon.discount_type === "percentage"
+                                    ? `${Number(coupon.discount_value)}% OFF`
+                                    : `${formatPrice(coupon.discount_value)} OFF`}
+                                </p>
+                                {Number(coupon.minimum_order_amount) > 0 && (
+                                  <p className="mt-1 text-xs text-[#82786d]">
+                                    Min. order {formatPrice(coupon.minimum_order_amount)}
+                                  </p>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={
+                                  couponLoading ||
+                                  !allAvailableSelected ||
+                                  appliedCoupon?.code === coupon.code
+                                }
+                                onClick={() => applyCoupon(coupon.code)}
+                                className={`shrink-0 text-xs font-medium tracking-wider underline underline-offset-4 transition ${
+                                  appliedCoupon?.code === coupon.code
+                                    ? "cursor-default text-green-700 no-underline"
+                                    : "text-[#a17c43] hover:text-[#211a14] disabled:cursor-not-allowed disabled:opacity-40"
+                                }`}
+                              >
+                                {appliedCoupon?.code === coupon.code
+                                  ? "APPLIED"
+                                  : appliedCoupon
+                                    ? "APPLY OFFER"
+                                    : "APPLY OFFER"}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              </div>
+
+              {/* Selected Products */}
+              <div className="mt-7 flex justify-between border-b border-[#e8e0d5] pb-5 text-sm">
+                <span className="text-[#82786d]">
+                  Selected products
+                </span>
+
+                <span>{selectedItems.length}</span>
+              </div>
+
+              {/* Subtotal */}
+              <div className="mt-5 flex justify-between text-sm">
+                <span className="text-[#82786d]">
+                  Subtotal
+                </span>
+
+                <span className="font-medium">
+                  {formatPrice(selectedSubtotal)}
+                </span>
+              </div>
+
+              {/* Coupon Discount */}
+              {appliedCoupon && (
+                <div className="mt-5 flex justify-between text-sm">
+                  <span className="text-[#82786d]">
+                    Coupon ({appliedCoupon.code})
+                  </span>
+
+                  <span className="text-green-700">
+                    −{formatPrice(couponDiscount)}
+                  </span>
+                </div>
+              )}
+
+              {/* Shipping */}
+              <div className="mt-5 flex justify-between text-sm">
+                <span className="text-[#82786d]">
+                  Shipping
+                </span>
+
+                <span className="text-[#a17c43]">
+                  Calculated at checkout
+                </span>
+              </div>
+
+              {/* Total */}
+              <div className="mt-7 flex justify-between border-t border-[#ded5c8] pt-6">
+                <span className="font-serif text-base leading-snug sm:text-xl">
+                  Total
+                </span>
+
+                <span className="font-serif text-base leading-snug sm:text-xl">
+                  {formatPrice(finalTotal)}
+                </span>
+              </div>
+
+              <Link
+                href="/checkout"
+                aria-disabled={selectedItems.length === 0}
+                className={`mt-6 flex min-h-12 w-full items-center justify-center bg-[#211a14] px-4 py-4 text-center text-[11px] font-semibold tracking-[0.12em] text-white transition duration-300 hover:bg-[#a17c43] focus:outline-none focus:ring-2 focus:ring-[#a17c43] focus:ring-offset-2 sm:mt-8 sm:py-5 sm:text-xs sm:tracking-[0.18em] ${
+                  selectedItems.length === 0
+                    ? "pointer-events-none opacity-50"
+                    : ""
+                }`}
+              >
+                CONTINUE TO CHECKOUT · {formatPrice(finalTotal)}
+              </Link>
+
+              <p className="mt-5 text-center text-xs leading-6 text-[#928477]">
+                Your selected pieces and applied coupon will be
+                reviewed at checkout.
+              </p>
+            </aside>
+          </div>
+        )}
+
+        {error && (
+          <p
+            role="alert"
+            className="mt-6 border border-red-700/30 bg-red-50 p-4 text-sm text-red-800"
+          >
+            {error}
+          </p>
+        )}
+
+        <CartRecommendations
+          excludeProductIds={items.map((item) =>
+            Number(item.product_id)
+          )}
+        />
+      </section>
+    </main>
+  );
+}
+
+
+
+========== src/types/store/cart.ts ==========
+
+export type CartProduct = {
+  id: number | string;
+  name: string;
+  slug?: string | null;
+  sku?: string | null;
+  image?: string | null;
+  available_stock: number | string;
+};
+
+export type CartItem = {
+  id: number | string;
+  cart_id: number | string;
+  product_id: number | string;
+  quantity: number | string;
+  unit_price: number | string;
+  line_total: number;
+  product: CartProduct | null;
+};
+
+export type CartResponse = {
+  status: "success" | "error";
+  message?: string;
+  cart_token?: string;
+  total_items?: number;
+  subtotal?: number;
+  data?: CartItem[];
+};
+
+
+
+
+========== src/components/store/checkout/ContactInformation.tsx ==========
+
+"use client";
+
+import type { ContactDetails } from "./checkout-types";
+
+type Props = {
+  value: ContactDetails;
+  onChange: (value: ContactDetails) => void;
+};
+
+export default function ContactInformation({ value, onChange }: Props) {
+  function update(field: keyof ContactDetails, next: string) {
+    onChange({ ...value, [field]: next });
+  }
+
+  const inputClass =
+    "w-full rounded-sm border border-[#d8d0c3] bg-white px-3 py-2.5 text-sm text-[#24211d] outline-none transition focus:border-[#b99a65]";
+
+  const labelClass = "mb-1.5 block text-xs text-[#777067]";
+
+  return (
+    <section className="border border-[#e5dfd4] bg-white p-5 sm:p-6">
+      <div className="mb-5 flex items-center gap-3 border-b border-[#eee9e1] pb-3">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9b8053] text-xs text-white">
+          1
+        </span>
+
+        <h2 className="text-base font-medium">
+          Contact Information
+        </h2>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="sm:col-span-2">
+          <span className={labelClass}>Full Name *</span>
+          <input
+            required
+            autoComplete="name"
+            value={value.fullName}
+            onChange={(e) => update("fullName", e.target.value)}
+            className={inputClass}
+          />
+        </label>
+
+        <label>
+          <span className={labelClass}>Mobile Number *</span>
+          <input
+            required
+            type="tel"
+            autoComplete="tel"
+            value={value.phone}
+            onChange={(e) => update("phone", e.target.value)}
+            className={inputClass}
+          />
+        </label>
+
+        <label>
+          <span className={labelClass}>Email Address *</span>
+          <input
+            required
+            type="email"
+            autoComplete="email"
+            value={value.email}
+            onChange={(e) => update("email", e.target.value)}
+            className={inputClass}
+          />
+        </label>
+      </div>
+    </section>
+  );
+}
+
+
+
+========== src/components/store/checkout/DeliveryAddress.tsx ==========
+
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Address } from "./checkout-types";
+
+type Props = {
+  selectedAddress: Address | null;
+  onSelect: (address: Address | null) => void;
+};
+
+const API =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+const inputClass =
+  "w-full rounded-sm border border-[#d8d0c3] bg-white px-3 py-2.5 text-sm text-[#24211d] outline-none focus:border-[#b99a65]";
+
+const labelClass = "mb-1.5 block text-xs text-[#777067]";
+
+const emptyForm = {
+  full_name: "",
+  phone: "",
+  address_line_1: "",
+  address_line_2: "",
+  landmark: "",
+  city: "",
+  state: "",
+  postal_code: "",
+  address_type: "Home" as Address["address_type"],
+};
+
+export default function DeliveryAddress({
+  selectedAddress,
+  onSelect,
+}: Props) {
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function loadAddresses() {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API}/api/customer/addresses`, {
+        credentials: "include",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Unable to load addresses.");
+      }
+
+      const list: Address[] = Array.isArray(result.data)
+        ? result.data
+        : Array.isArray(result.data?.addresses)
+        ? result.data.addresses
+        : [];
+
+      setAddresses(list);
+
+      if (!selectedAddress) {
+        const defaultAddress = list.find((item) => item.is_default);
+
+        if (defaultAddress) {
+          onSelect(defaultAddress);
+        }
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load saved addresses."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadAddresses();
+    // Load saved addresses when checkout opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function startAdd() {
+    setForm(emptyForm);
+    setEditingId(null);
+    setFormOpen(true);
+    setDropdownOpen(false);
+    setError("");
+  }
+
+  function startEdit(address: Address) {
+    setForm({
+      full_name: address.full_name,
+      phone: address.phone,
+      address_line_1: address.address_line_1,
+      address_line_2: address.address_line_2 || "",
+      landmark: address.landmark || "",
+      city: address.city,
+      state: address.state,
+      postal_code: address.postal_code,
+      address_type: address.address_type,
+    });
+
+    setEditingId(address.id);
+    setFormOpen(true);
+    setDropdownOpen(false);
+    setError("");
+  }
+
+  async function saveAddress() {
+    if (
+      !form.full_name.trim() ||
+      !form.phone.trim() ||
+      !form.address_line_1.trim() ||
+      !form.city.trim() ||
+      !form.state.trim() ||
+      !form.postal_code.trim()
+    ) {
+      setError("Please complete all required address fields.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+
+    const isEditing = editingId !== null;
+
+    try {
+      const url = isEditing
+        ? `${API}/api/customer/addresses/${editingId}`
+        : `${API}/api/customer/addresses`;
+
+      const response = await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(form),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Unable to save address.");
+      }
+
+      const savedAddress: Address | undefined =
+        result.data?.address || result.data;
+
+      await loadAddresses();
+
+      if (savedAddress?.id) {
+        onSelect(savedAddress);
+      } else {
+        const refreshed = await fetch(`${API}/api/customer/addresses`, {
+          credentials: "include",
+        });
+        const refreshedResult = await refreshed.json();
+
+        const refreshedList: Address[] = Array.isArray(refreshedResult.data)
+          ? refreshedResult.data
+          : refreshedResult.data?.addresses || [];
+
+        setAddresses(refreshedList);
+
+        if (isEditing) {
+          const updated = refreshedList.find(
+            (item) => item.id === editingId
+          );
+          if (updated) onSelect(updated);
+        } else {
+          const newest = refreshedList[refreshedList.length - 1];
+          if (newest) onSelect(newest);
+        }
+      }
+
+      setFormOpen(false);
+      setEditingId(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to save address."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteAddress(address: Address) {
+    const confirmed = window.confirm(
+      `Delete address for ${address.full_name}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(
+        `${API}/api/customer/addresses/${address.id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Unable to delete address.");
+      }
+
+      if (selectedAddress?.id === address.id) {
+        onSelect(null);
+      }
+
+      await loadAddresses();
+    } catch (err) {
+      alert(
+        err instanceof Error ? err.message : "Unable to delete address."
+      );
+    }
+  }
+
+  function chooseAddress(address: Address) {
+    onSelect(address);
+    setDropdownOpen(false);
+    setFormOpen(false);
+  }
+
+  return (
+    <div>
+      <div className="mb-5 flex items-center gap-3 border-b border-[#eee9e1] pb-3">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9b8053] text-xs text-white">
+          2
+        </span>
+        <h2 className="text-base font-medium">Delivery Address</h2>
+      </div>
+
+      {loading ? (
+        <p className="text-sm text-[#777067]">Loading saved addresses...</p>
+      ) : (
+        <>
+          {selectedAddress && !formOpen && (
+            <div className="mb-4 border border-[#d8d0c3] bg-[#fcfbf8] p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium">
+                    {selectedAddress.full_name}
+                  </p>
+                  <p className="mt-1 text-xs text-[#777067]">
+                    {selectedAddress.address_type} · {selectedAddress.phone}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDropdownOpen((open) => !open)}
+                  className="text-xs text-[#9b8053] underline underline-offset-4"
+                >
+                  Change
+                </button>
+              </div>
+
+              <p className="mt-3 text-sm leading-6 text-[#514b43]">
+                {selectedAddress.address_line_1}
+                {selectedAddress.address_line_2
+                  ? `, ${selectedAddress.address_line_2}`
+                  : ""}
+                {selectedAddress.landmark
+                  ? `, ${selectedAddress.landmark}`
+                  : ""}
+                <br />
+                {selectedAddress.city}, {selectedAddress.state}{" "}
+                {selectedAddress.postal_code}
+              </p>
+
+              <div className="mt-3 flex gap-4">
+                <button
+                  type="button"
+                  onClick={() => startEdit(selectedAddress)}
+                  className="text-xs text-[#9b8053] underline underline-offset-4"
+                >
+                  Edit
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => deleteAddress(selectedAddress)}
+                  className="text-xs text-[#777067] underline underline-offset-4"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(dropdownOpen || !selectedAddress) && !formOpen && (
+            <div className="mb-4 space-y-2">
+              {addresses.map((address) => (
+                <button
+                  key={address.id}
+                  type="button"
+                  onClick={() => chooseAddress(address)}
+                  className={`w-full border p-3 text-left transition ${
+                    selectedAddress?.id === address.id
+                      ? "border-[#9b8053] bg-[#fcfbf8]"
+                      : "border-[#e5dfd4] hover:border-[#b99a65]"
+                  }`}
+                >
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="text-sm font-medium">
+                      {address.full_name}
+                    </span>
+                    <span className="text-xs text-[#777067]">
+                      {address.address_type}
+                      {address.is_default ? " · Default" : ""}
+                    </span>
+                  </div>
+
+                  <p className="mt-1 text-xs text-[#777067]">
+                    {address.phone} · {address.city} · {address.postal_code}
+                  </p>
+                </button>
+              ))}
+
+              {addresses.length === 0 && (
+                <p className="text-sm text-[#777067]">
+                  No saved addresses yet.
+                </p>
+              )}
+            </div>
+          )}
+
+          {!formOpen && (
+            <button
+              type="button"
+              onClick={startAdd}
+              className="text-sm text-[#9b8053] underline underline-offset-4"
+            >
+              + Add a new address
+            </button>
+          )}
+
+          {formOpen && (
+            <div className="mt-3 border border-[#e5dfd4] p-4">
+              <h3 className="mb-4 text-sm font-medium">
+                {editingId ? "Edit Address" : "Add New Address"}
+              </h3>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="sm:col-span-2">
+                  <span className={labelClass}>Full Name *</span>
+                  <input
+                    className={inputClass}
+                    value={form.full_name}
+                    onChange={(e) =>
+                      setForm({ ...form, full_name: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  <span className={labelClass}>Mobile Number *</span>
+                  <input
+                    className={inputClass}
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm({ ...form, phone: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  <span className={labelClass}>Address Type</span>
+                  <select
+                    className={inputClass}
+                    value={form.address_type}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        address_type: e.target.value as Address["address_type"],
+                      })
+                    }
+                  >
+                    <option value="Home">Home</option>
+                    <option value="Office">Office</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+
+                <label className="sm:col-span-2">
+                  <span className={labelClass}>Address Line 1 *</span>
+                  <input
+                    className={inputClass}
+                    value={form.address_line_1}
+                    onChange={(e) =>
+                      setForm({ ...form, address_line_1: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label className="sm:col-span-2">
+                  <span className={labelClass}>Address Line 2</span>
+                  <input
+                    className={inputClass}
+                    value={form.address_line_2}
+                    onChange={(e) =>
+                      setForm({ ...form, address_line_2: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label className="sm:col-span-2">
+                  <span className={labelClass}>Landmark</span>
+                  <input
+                    className={inputClass}
+                    value={form.landmark}
+                    onChange={(e) =>
+                      setForm({ ...form, landmark: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  <span className={labelClass}>City *</span>
+                  <input
+                    className={inputClass}
+                    value={form.city}
+                    onChange={(e) =>
+                      setForm({ ...form, city: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  <span className={labelClass}>State *</span>
+                  <input
+                    className={inputClass}
+                    value={form.state}
+                    onChange={(e) =>
+                      setForm({ ...form, state: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  <span className={labelClass}>PIN Code *</span>
+                  <input
+                    className={inputClass}
+                    maxLength={6}
+                    value={form.postal_code}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        postal_code: e.target.value.replace(/\D/g, ""),
+                      })
+                    }
+                  />
+                </label>
+              </div>
+
+              {error && (
+                <p className="mt-3 text-xs text-red-700">{error}</p>
+              )}
+
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={saveAddress}
+                  className="bg-[#24211d] px-5 py-2.5 text-xs text-white transition hover:bg-[#4b4134] disabled:opacity-50"
+                >
+                  {saving ? "Saving..." : "Save Address"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormOpen(false);
+                    setEditingId(null);
+                    setError("");
+                  }}
+                  className="border border-[#d8d0c3] px-5 py-2.5 text-xs text-[#514b43]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {error && !formOpen && (
+            <p className="mt-3 text-xs text-red-700">{error}</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+
+
+========== src/components/store/checkout/DeliveryOption.tsx ==========
+
+"use client";
+
+import type { DeliveryOptionValue } from "./checkout-types";
+
+type Props = {
+  value: DeliveryOptionValue;
+  onChange: (value: DeliveryOptionValue) => void;
+};
+
+export default function DeliveryOption({ value, onChange }: Props) {
+  const options: {
+    value: DeliveryOptionValue;
+    title: string;
+    detail: string;
+    price: string;
+  }[] = [
+    {
+      value: "standard",
+      title: "Standard Delivery",
+      detail: "Estimated delivery in 3-5 business days",
+      price: "FREE",
+    },
+    {
+      value: "express",
+      title: "Express Delivery",
+      detail: "Estimated delivery in 1-2 business days",
+      price: "Additional charge",
+    },
+  ];
+
+  return (
+    <div>
+      <div className="mb-5 flex items-center gap-3 border-b border-[#eee9e1] pb-3">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9b8053] text-xs text-white">
+          3
+        </span>
+        <h2 className="text-base font-medium">Delivery Option</h2>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={`flex cursor-pointer gap-3 border p-4 transition ${
+              value === option.value
+                ? "border-[#9b8053] bg-[#fcf8f2]"
+                : "border-[#e5dfd4] hover:border-[#cbb58f]"
+            }`}
+          >
+            <input
+              type="radio"
+              name="checkout-delivery"
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              className="mt-1 accent-[#9b8053]"
+            />
+
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                {option.title}
+                <span className="text-xs text-[#9b8053]">
+                  {option.price}
+                </span>
+              </span>
+
+              <span className="mt-1 block text-xs leading-5 text-[#777067]">
+                {option.detail}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+
+========== src/components/store/checkout/OrderSummary.tsx ==========
+
+"use client";
+
+type Props = {
+  itemCount?: number;
+  subtotal?: number;
+  discount?: number;
+  deliveryCharge?: number;
+  onContinue: () => void;
+  disabled?: boolean;
+};
+
+const money = (amount: number) => `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export default function OrderSummary({ itemCount = 0, subtotal = 0, discount = 0, deliveryCharge = 0, onContinue, disabled = false }: Props) {
+  const total = Math.max(0, subtotal - discount + deliveryCharge);
+  return (
+    <aside className="h-fit border border-[#e5dfd4] bg-white p-5 sm:p-6 lg:sticky lg:top-6">
+      <h2 className="text-base font-medium">Order Summary ({itemCount} {itemCount === 1 ? "item" : "items"})</h2>
+      <div className="mt-5 space-y-3 border-t border-[#e5dfd4] pt-4 text-sm">
+        <div className="flex justify-between gap-3"><span className="text-[#777067]">Subtotal</span><span>{money(subtotal)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-[#777067]">Promotional Savings</span><span className="text-green-700">−{money(discount)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-[#777067]">Delivery / Shipping</span><span>{deliveryCharge === 0 ? "FREE" : money(deliveryCharge)}</span></div>
+      </div>
+      <div className="mt-4 flex justify-between border-t border-[#e5dfd4] pt-4 text-sm font-medium"><span>Total Payable</span><span className="text-base text-[#9b8053]">{money(total)}</span></div>
+      <button type="button" disabled={disabled} onClick={onContinue} className="mt-5 w-full bg-[#24211d] px-5 py-3.5 text-xs font-medium uppercase tracking-[0.12em] text-white transition hover:bg-[#9b8053] disabled:cursor-not-allowed disabled:opacity-40">Continue to Payment</button>
+      <p className="mt-4 text-center text-xs leading-5 text-[#777067]">Secure checkout · Carefully packed · Made to be treasured</p>
+    </aside>
+  );
+}
+
+
+
+========== src/components/store/checkout/checkout-types.ts ==========
+
+export type Address = {
+  id: number;
+  full_name: string;
+  phone: string;
+  address_line_1: string;
+  address_line_2?: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  address_type: "Home" | "Office" | "Other";
+  is_default: boolean;
+};
+
+export type ContactDetails = {
+  fullName: string;
+  phone: string;
+  email: string;
+};
+
+export type DeliveryOptionValue = "standard" | "express";
+
+
+
+========== src/app/globals.css ==========
+
+@import "tailwindcss";
+
+:root {
+  --espresso: #17120e;
+  --espresso-light: #241b14;
+  --ivory: #f6f1e9;
+  --champagne: #c9a875;
+  --gold-light: #e7d1a9;
+  --muted: #8d8173;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--ivory);
+  color: var(--espresso);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--champagne);
+  color: var(--espresso);
+}
+
+/* HEADER */
+
+.site-header {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  width: 100%;
+  color: white;
+  border-bottom: 1px solid #ffffff25;
+  background: transparent;
+  transition:
+    background .4s ease,
+    box-shadow .4s ease,
+    border-color .4s ease;
+}
+
+.site-header.is-scrolled {
+  background: rgba(23, 18, 14, .97);
+  border-bottom-color: #c9a87535;
+  box-shadow: 0 5px 25px #00000025;
+  backdrop-filter: blur(12px);
+}
+
+.topbar {
+  height: 35px;
+  padding: 0 5.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffffff20;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #e5d7c2;
+}
+
+.navbar {
+  min-height: 78px;
+  padding: 0 5.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+.brand {
+  color: var(--gold-light);
+  font-family: Georgia, serif;
+  font-size: 34px;
+  letter-spacing: 8px;
+  line-height: 1;
+}
+
+.brand small {
+  display: block;
+  text-align: center;
+  font-family: Arial, sans-serif;
+  font-size: 8px;
+  letter-spacing: 4px;
+  margin-top: 8px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 34px;
+  align-items: center;
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.nav-links a,
+.nav-actions a {
+  transition: color .25s;
+}
+
+.nav-links a:hover,
+.nav-actions a:hover {
+  color: var(--gold-light);
+}
+
+.nav-actions {
+  display: flex;
+  gap: 20px;
+  font-size: 19px;
+}
+
+/* HERO VIDEO */
+
+.hero {
+  min-height: 100svh;
+  height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 25% 50%, #76523a 0%, transparent 50%),
+    linear-gradient(110deg, #392619, #17120e 70%);
+  color: white;
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, #160f0a15 0%, #160f0a30 42%, #160f0ae8 100%),
+    linear-gradient(0deg, #100b0780, transparent 35%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  width: 48%;
+  padding: 100px 7% 40px 0;
+  text-align: center;
+  animation: reveal 1.2s ease both;
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.hero h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(48px, 6.2vw, 88px);
+  line-height: 1.05;
+  margin: 25px 0;
+}
+
+.hero-content p {
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: #e6d9c7;
+  text-transform: uppercase;
+}
+
+.outline-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--gold-light);
+  color: white;
+  padding: 16px 30px;
+  margin-top: 30px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all .3s ease;
+}
+
+.outline-button:hover {
+  background: var(--gold-light);
+  color: var(--espresso);
+}
+
+.hero-caption {
+  position: absolute;
+  z-index: 2;
+  bottom: 35px;
+  left: 5.5%;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #ffffffbd;
+  text-transform: uppercase;
+}
+
+/* COMMON SECTIONS */
+
+.section {
+  padding: 90px 5.5%;
+}
+
+.section-heading {
+  text-align: center;
+  margin-bottom: 42px;
+}
+
+.section-heading span {
+  color: #98764b;
+  font-size: 9px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.section-heading h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 4vw, 49px);
+  font-weight: 400;
+  margin: 13px 0;
+}
+
+.section-heading p {
+  color: #82766b;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+/* CATEGORY */
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 18px;
+}
+
+.category-card {
+  text-align: center;
+}
+
+.category-image {
+  aspect-ratio: 4 / 5;
+  background-size: cover;
+  background-position: center;
+  transition: transform .5s ease;
+}
+
+.category-card:hover .category-image {
+  transform: translateY(-7px);
+}
+
+.category-card h3 {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 500;
+  margin-top: 17px;
+}
+
+/* PRODUCTS */
+
+.products-section {
+  background: #eee7dc;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+}
+
+.product-image {
+  aspect-ratio: 4 / 5;
+  background-size: cover;
+  background-position: center;
+  background-color: #e2d8c9;
+  position: relative;
+}
+
+.product-info {
+  padding: 16px 0;
+}
+
+.product-info h3 {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: 400;
+  margin: 0 0 8px;
+}
+
+.product-info p {
+  font-size: 12px;
+  color: #74675a;
+  margin: 0;
+}
+
+.product-price {
+  margin-top: 10px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+/* COLLECTIONS */
+
+.collections-section {
+  background: var(--espresso);
+  color: var(--ivory);
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.collection-card {
+  min-height: 360px;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
+  padding: 28px;
+  overflow: hidden;
+}
+
+.collection-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #100b08d9, transparent 75%);
+  transition: background .3s;
+}
+
+.collection-card:hover::before {
+  background: linear-gradient(0deg, #100b08ee, #100b0820);
+}
+
+.collection-card div {
+  position: relative;
+}
+
+.collection-card h3 {
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: 400;
+  margin: 0 0 8px;
+}
+
+.collection-card p {
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+/* BRAND STORY */
+
+.story-section {
+  background: var(--ivory);
+  text-align: center;
+  padding: 110px 18%;
+}
+
+.story-section h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1.15;
+}
+
+.story-section p {
+  color: #766a5e;
+  line-height: 2;
+  font-size: 13px;
+}
+
+/* FOOTER */
+
+.site-footer {
+  background: #120e0b;
+  color: #e8dfd2;
+  padding: 65px 5.5% 25px;
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 35px;
+}
+
+.footer-top h3 {
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.footer-top h4 {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--gold-light);
+}
+
+.footer-top p,
+.footer-top a {
+  display: block;
+  font-size: 11px;
+  color: #b7a99a;
+  line-height: 2.3;
+}
+
+.footer-bottom {
+  border-top: 1px solid #ffffff20;
+  margin-top: 45px;
+  padding-top: 20px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #988a7b;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ANIMATION */
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .nav-links {
+    gap: 15px;
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .footer-top {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    justify-content: center;
+    font-size: 8px;
+  }
+
+  .topbar span:nth-child(2) {
+    display: none;
+  }
+
+  .navbar {
+    min-height: 68px;
+    padding: 0 5%;
+  }
+
+  .brand {
+    font-size: 25px;
+    letter-spacing: 5px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .nav-actions {
+    gap: 13px;
+    font-size: 16px;
+  }
+
+  .hero {
+    height: 100svh;
+    min-height: 650px;
+    justify-content: center;
+  }
+
+  .hero-video {
+    object-position: 35% center;
+  }
+
+  .hero-overlay {
+    background: linear-gradient(0deg, #120c08d9, #120c0840 75%);
+  }
+
+  .hero-content {
+    width: 100%;
+    padding: 120px 7% 40px;
+    align-self: flex-end;
+    margin-bottom: 100px;
+  }
+
+  .hero h1 {
+    font-size: 52px;
+  }
+
+  .hero-caption {
+    font-size: 8px;
+  }
+
+  .section {
+    padding: 65px 5%;
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px 12px;
+  }
+
+  .collection-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .collection-card {
+    min-height: 300px;
+  }
+
+  .story-section {
+    padding: 75px 8%;
+  }
+
+  .footer-top {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+
+/* ELARVYN PREMIUM FINISH */
+
+.site-header {
+  will-change: background;
+}
+
+.hero-video {
+  pointer-events: none;
+}
+
+/* Image and collection hover polish */
+.category-image,
+.product-image,
+.collection-card {
+  overflow: hidden;
+}
+
+.collection-card {
+  background-color: var(--espresso-light);
+  transition: transform .6s ease;
+}
+
+.collection-card:hover {
+  transform: translateY(-5px);
+}
+
+/* Better mobile typography */
+@media (max-width: 600px) {
+  .hero h1 {
+    font-size: clamp(38px, 10vw, 52px);
+  }
+
+  .hero-content p {
+    letter-spacing: 2px;
+    line-height: 2;
+  }
+
+  .topbar span:last-child {
+    display: none;
+  }
+}
+
+
+/* HEADER INTERACTIONS */
+
+.nav-actions button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-size: 25px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+
+.mobile-menu-button {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--ivory);
+  font-size: 23px;
+  cursor: pointer;
+}
+
+/* MOBILE NAVIGATION */
+
+.mobile-menu {
+  display: none;
+}
+
+.mobile-menu-backdrop {
+  display: none;
+}
+
+/* SEARCH OVERLAY */
+
+.search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(23, 18, 14, 0.97);
+  color: var(--ivory);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+}
+
+.search-close {
+  position: absolute;
+  top: 35px;
+  right: 45px;
+  border: none;
+  background: transparent;
+  color: var(--ivory);
+  font-size: 30px;
+  cursor: pointer;
+}
+
+.search-content {
+  width: 100%;
+  max-width: 720px;
+  text-align: center;
+}
+
+.search-content p {
+  color: var(--champagne);
+  letter-spacing: 4px;
+  font-size: 11px;
+  margin-bottom: 20px;
+}
+
+.search-content h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 400;
+  margin-bottom: 35px;
+}
+
+.search-form {
+  display: flex;
+  border-bottom: 1px solid var(--champagne);
+  gap: 15px;
+}
+
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--ivory);
+  padding: 16px 5px;
+  font-size: 15px;
+}
+
+.search-form input::placeholder {
+  color: #a99d90;
+}
+
+.search-form button {
+  background: transparent;
+  border: none;
+  color: var(--champagne);
+  letter-spacing: 2px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* MOBILE RESPONSIVE HEADER */
+
+@media (max-width: 900px) {
+  .topbar-center {
+    display: none;
+  }
+
+  .navbar {
+    justify-content: space-between;
+  }
+
+  .mobile-menu-button {
+    display: block;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    z-index: 201;
+    top: 0;
+    left: 0;
+    width: min(340px, 85vw);
+    height: 100dvh;
+    padding: 110px 30px 35px;
+    background: var(--espresso);
+    transform: translateX(-100%);
+    transition: transform 0.35s ease;
+    gap: 0;
+  }
+
+  .mobile-menu.active {
+    transform: translateX(0);
+  }
+
+  .mobile-menu a {
+    color: var(--ivory);
+    text-decoration: none;
+    font-family: Georgia, serif;
+    font-size: 19px;
+    padding: 17px 0;
+    border-bottom: 1px solid rgba(201, 168, 117, 0.2);
+  }
+
+  .mobile-menu-divider {
+    height: 25px;
+  }
+
+  .mobile-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    border: none;
+    background: rgba(0, 0, 0, 0.55);
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    display: none;
+  }
+
+  .navbar {
+    padding: 14px 18px;
+  }
+
+  .brand {
+    font-size: 23px;
+  }
+
+  .brand small {
+    font-size: 8px;
+  }
+
+  .nav-actions {
+    gap: 12px;
+  }
+
+  .nav-actions a,
+  .nav-actions button {
+    font-size: 20px;
+  }
+
+  .search-close {
+    top: 20px;
+    right: 22px;
+  }
+
+  .search-form {
+    flex-direction: column;
+    border-bottom: none;
+  }
+
+  .search-form input {
+    border-bottom: 1px solid var(--champagne);
+  }
+
+  .search-form button {
+    padding: 15px;
+    border: 1px solid var(--champagne);
+  }
+}
+
+/* =====================================
+   ELARVYN LUXURY DESKTOP MENU
+===================================== */
+
+.desktop-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  color: var(--ivory);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  padding: 10px 0;
+}
+
+.menu-lines {
+  font-size: 23px;
+  line-height: 1;
+}
+
+.mobile-menu-button {
+  display: none;
+}
+
+.navbar {
+  position: relative;
+  justify-content: space-between;
+}
+
+.navbar .brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.nav-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.nav-actions a,
+.nav-actions button {
+  color: var(--ivory);
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  font-size: 23px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+/* Drawer backdrop */
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 199;
+  border: none;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.drawer-backdrop.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Drawer panel */
+
+.site-menu-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  width: min(410px, 88vw);
+  height: 100dvh;
+  background: var(--ivory);
+  color: var(--espresso);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-105%);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 15px 0 50px rgba(0, 0, 0, 0.15);
+}
+
+.site-menu-drawer.active {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  min-height: 100px;
+  padding: 22px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(23, 18, 14, 0.12);
+}
+
+.drawer-brand {
+  font-family: Georgia, serif;
+  font-size: 25px;
+  letter-spacing: 5px;
+}
+
+.drawer-brand small {
+  display: block;
+  font-family: Arial, sans-serif;
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-align: center;
+  margin-top: 5px;
+}
+
+.drawer-close {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--espresso);
+  cursor: pointer;
+  font-size: 19px;
+}
+
+.drawer-close span {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.drawer-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 35px;
+}
+
+.drawer-heading {
+  color: #9a7950;
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin: 12px 0 15px;
+}
+
+.drawer-content > a {
+  display: block;
+  color: var(--espresso);
+  text-decoration: none;
+  font-family: Georgia, serif;
+  font-size: 19px;
+  padding: 10px 0;
+  transition: color 0.2s ease, padding-left 0.2s ease;
+}
+
+.drawer-content > a:hover {
+  color: #a17c49;
+  padding-left: 6px;
+}
+
+.drawer-divider {
+  height: 1px;
+  background: rgba(23, 18, 14, 0.13);
+  margin: 22px 0;
+}
+
+.drawer-footer {
+  padding: 20px 30px;
+  border-top: 1px solid rgba(23, 18, 14, 0.12);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: #92734d;
+}
+
+/* Responsive header */
+
+@media (max-width: 900px) {
+  .desktop-menu-trigger {
+    display: none;
+  }
+
+  .mobile-menu-button {
+    display: block;
+    background: transparent;
+    border: none;
+    color: var(--ivory);
+    font-size: 23px;
+    cursor: pointer;
+    padding: 5px;
+  }
+
+  .navbar .brand {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .nav-actions {
+    gap: 14px;
+  }
+
+  .nav-actions a,
+  .nav-actions button {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    display: none;
+  }
+
+  .navbar {
+    padding: 14px 18px;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .brand small {
+    font-size: 7px;
+  }
+
+  .nav-actions {
+    gap: 10px;
+  }
+
+  .nav-actions a,
+  .nav-actions button {
+    font-size: 18px;
+  }
+
+  .drawer-header {
+    padding: 18px 22px;
+  }
+
+  .drawer-content {
+    padding: 22px;
+  }
+}
+
+
+
+
+/* ELARVYN — Premium Buttons: New Arrivals & Brand Story */
+
+#new-arrivals .outline-button,
+.story-section .outline-button {
+  background-color: #211912 !important;
+  color: #f6f1e9 !important;
+  border: 1px solid #c9a875 !important;
+  transition: all 0.35s ease;
+}
+
+#new-arrivals .outline-button:hover,
+.story-section .outline-button:hover {
+  background-color: #c9a875 !important;
+  color: #17120e !important;
+  border-color: #c9a875 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(23, 18, 14, 0.15);
+}
+
+
+
+
+
+/* =========================================
+   ELARVYN — HOMEPAGE GENDER CARDS
+========================================= */
+
+main > section a.group[style*="background-image"] {
+  color: #f6f1e9;
+}
+
+main > section a.group[style*="background-image"] h3 {
+  color: #f6f1e9;
+}
+
+main > section a.group[style*="background-image"] span {
+  color: #e7d1a9;
+}
+
+main > section a.group[style*="background-image"]:hover h3 {
+  color: #ffffff;
+}
+
+main > section a.group[style*="background-image"]:hover span {
+  color: #ffffff;
+}
+/* =========================================
+   ELARVYN — HOMEPAGE BUTTON CONTRAST
+========================================= */
+
+main a[class*="bg-[#211912]"] {
+  color: #f6f1e9 !important;
+  background-color: #211912;
+  border-color: #c9a875;
+}
+
+main a[class*="bg-[#211912]"]:hover {
+  color: #17120e !important;
+  background-color: #c9a875;
+  border-color: #c9a875;
+}
+
+main a[class*="border-[#29251f]"]:not([class*="bg-[#211912]"]) {
+  color: #29251f;
+}
+
+main a[class*="border-[#29251f]"]:not([class*="bg-[#211912]"]):hover {
+  color: #f6f1e9;
+  background-color: #29251f;
+}
+
+
+/* ==========================================
+   ELARVYN — HEADER CONTRAST & ACCOUNT POLISH
+   ========================================== */
+
+/* Always solid, premium header on inner pages */
+.site-header.is-scrolled {
+  background: #17120e !important;
+  color: #f6f1e9 !important;
+  border-bottom: 1px solid rgba(201, 168, 117, 0.45);
+  box-shadow: 0 5px 24px rgba(0, 0, 0, 0.18);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.site-header.is-scrolled .topbar {
+  background: #17120e;
+  color: #e7d1a9;
+  border-bottom: 1px solid rgba(201, 168, 117, 0.22);
+}
+
+.site-header.is-scrolled .topbar a {
+  color: #e7d1a9;
+  font-weight: 600;
+  transition: color 0.25s ease;
+}
+
+.site-header.is-scrolled .topbar a:hover {
+  color: #ffffff;
+}
+
+.site-header.is-scrolled .navbar {
+  background: #17120e;
+}
+
+.site-header.is-scrolled .brand {
+  color: #e7d1a9;
+}
+
+.site-header.is-scrolled .brand small {
+  color: #d7c09b;
+}
+
+.site-header.is-scrolled .desktop-menu-trigger,
+.site-header.is-scrolled .mobile-menu-button,
+.site-header.is-scrolled .nav-actions a,
+.site-header.is-scrolled .nav-actions button {
+  color: #f6f1e9;
+}
+
+.site-header.is-scrolled .desktop-menu-trigger:hover,
+.site-header.is-scrolled .mobile-menu-button:hover,
+.site-header.is-scrolled .nav-actions a:hover,
+.site-header.is-scrolled .nav-actions button:hover {
+  color: #e7d1a9;
+}
+
+/* Header accessibility and focus */
+.site-header button:focus-visible,
+.site-header a:focus-visible {
+  outline: 2px solid #e7d1a9;
+  outline-offset: 4px;
+}
+
+/* Account page typography and readability */
+@media (min-width: 901px) {
+  .site-header.is-scrolled .topbar {
+    min-height: 35px;
+  }
+
+  .site-header.is-scrolled .navbar {
+    min-height: 78px;
+  }
+}
+
+/* Account card refinement */
+main .group.border {
+  box-shadow: 0 2px 12px rgba(23, 18, 14, 0.025);
+}
+
+main .group.border:hover {
+  box-shadow: 0 8px 25px rgba(23, 18, 14, 0.07);
+}
+
+/* Better readable account text */
+main .text-\[\#81776b\],
+main .text-\[\#82786c\] {
+  color: #716456;
+}
+
+/* Mobile header */
+@media (max-width: 600px) {
+  .site-header.is-scrolled .topbar {
+    display: none;
+  }
+
+  .site-header.is-scrolled .navbar {
+    min-height: 70px;
+    padding: 12px 18px;
+  }
+
+  .site-header.is-scrolled .brand {
+    font-size: 22px;
+    letter-spacing: 4px;
+  }
+
+  .site-header.is-scrolled .brand small {
+    font-size: 7px;
+    letter-spacing: 2px;
+  }
+
+  .site-header.is-scrolled .nav-actions {
+    gap: 10px;
+  }
+
+  .site-header.is-scrolled .nav-actions a,
+  .site-header.is-scrolled .nav-actions button {
+    font-size: 19px;
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+
+/* =========================================
+   ELARVYN — PREMIUM PRODUCT DETAIL
+   Clean, rich and accessible styling
+========================================= */
+
+.product-info-panel {
+  color: #211a14;
+}
+
+/* Product text */
+.product-info-panel p {
+  color: #74675a;
+}
+
+.product-info-panel h1,
+.product-info-panel h2,
+.product-info-panel h3 {
+  color: #211a14;
+}
+
+/* Product labels */
+.product-info-panel .product-label {
+  color: #9a7137;
+  letter-spacing: 0.16em;
+}
+
+/* Buttons */
+.product-info-panel .product-cta-button,
+.product-info-panel .product-sticky-button {
+  background: #211a14;
+  color: #fffaf1;
+  border: 1px solid #c9a875;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.product-info-panel .product-cta-button:hover:not(:disabled),
+.product-info-panel .product-sticky-button:hover:not(:disabled) {
+  background: #9a7137;
+  color: #ffffff;
+  border-color: #9a7137;
+  box-shadow: 0 8px 24px rgba(33, 26, 20, 0.14);
+  transform: translateY(-1px);
+}
+
+/* Buy Now */
+.product-info-panel .product-buy-button {
+  background: #fffaf3;
+  color: #211a14;
+  border: 1px solid #b99a68;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.product-info-panel .product-buy-button:hover:not(:disabled) {
+  background: #f0e4d0;
+  color: #211a14;
+  border-color: #9a7137;
+}
+
+/* Quantity input */
+.product-info-panel input[type="number"] {
+  color: #211a14;
+  background: #fffaf3;
+  border-color: #d8c8b1;
+}
+
+/* Delivery / pincode input */
+.product-info-panel input {
+  accent-color: #9a7137;
+}
+
+.product-info-panel input:focus {
+  outline: none;
+  border-color: #b99a68;
+  box-shadow: 0 0 0 2px rgba(201, 168, 117, 0.16);
+}
+
+/* Product details accordion */
+.product-info-panel details {
+  border-color: #ded2c1;
+}
+
+.product-info-panel summary {
+  color: #211a14;
+  transition: color 0.2s ease;
+}
+
+.product-info-panel summary:hover {
+  color: #9a7137;
+}
+
+/* Keyboard focus */
+.product-info-panel button:focus-visible,
+.product-info-panel input:focus-visible {
+  outline: 2px solid #b99a68;
+  outline-offset: 3px;
+}
+
+/* Disabled buttons */
+.product-info-panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .product-info-panel button,
+  .product-info-panel summary {
+    transition: none !important;
+  }
+}
+
+
+/* Product gallery thumbnails */
+.product-gallery button[aria-pressed="true"] {
+  border-color: #b99a68;
+  box-shadow: 0 0 0 1px #b99a68;
+  opacity: 1;
+}
+
+
+

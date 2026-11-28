@@ -1,0 +1,15 @@
+﻿
+
+========== FILE: C:\xampp\htdocs\projects\aurelle-platform\frontend-nextjs\src\components\store\checkout\checkout-types.ts ==========
+
+
+========== FILE: C:\xampp\htdocs\projects\aurelle-platform\frontend-nextjs\src\components\store\checkout\ContactInformation.tsx ==========
+
+
+========== FILE: C:\xampp\htdocs\projects\aurelle-platform\frontend-nextjs\src\components\store\checkout\DeliveryAddress.tsx ==========
+
+
+========== FILE: C:\xampp\htdocs\projects\aurelle-platform\frontend-nextjs\src\components\store\checkout\DeliveryOption.tsx ==========
+
+
+========== FILE: C:\xampp\htdocs\projects\aurelle-platform\frontend-nextjs\src\components\store\checkout\OrderSummary.tsx ==========
