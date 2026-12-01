@@ -29,7 +29,7 @@ class CheckoutController extends BaseController
             'shipping_address'=> 'required',
             'billing_address' => 'permit_empty',
             'notes'           => 'permit_empty|max_length[1000]',
-            'payment_method'  => 'required|in_list[cod]',
+            'payment_method'  => 'required|in_list[cod,upi]',
         ]);
 
         if (!$validation->run($data)) {
@@ -212,7 +212,7 @@ class CheckoutController extends BaseController
                 'order_number' => $orderNumber,
                 'status' => 'pending',
                 'payment_status' => 'pending',
-                'payment_method' => 'cod',
+                'payment_method' => $data['payment_method'],
                 'subtotal' => $subtotal,
                 'discount_amount' => $discountAmount,
                 'shipping_amount' => $shippingAmount,
@@ -287,7 +287,7 @@ class CheckoutController extends BaseController
                         'order_id' => $orderId,
                         'order_number' => $orderNumber,
                         'order_status' => 'pending',
-                        'payment_method' => 'cod',
+                        'payment_method' => $data['payment_method'],
                         'payment_status' => 'pending',
                         'subtotal' => $subtotal,
                         'shipping_amount' => $shippingAmount,

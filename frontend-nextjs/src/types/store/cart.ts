@@ -1,4 +1,4 @@
-﻿export type CartProduct = {
+export type CartProduct = {
   id: number | string;
   name: string;
   slug?: string | null;
@@ -25,4 +25,3 @@ export type CartResponse = {
   subtotal?: number;
   data?: CartItem[];
 };
-

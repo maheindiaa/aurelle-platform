@@ -482,6 +482,17 @@ $routes->group('api/customer', ['filter' => 'cors'], static function ($routes) {
 
     $routes->post('profile/update', 'Api\Customer\ProfileController::update');
 
+    // CUSTOMER ORDER HISTORY
+    $routes->get(
+        'orders',
+        'Api\\Customer\\OrderController::index'
+    );
+
+    $routes->options(
+        'orders',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
     // Customer address management
     $routes->get('addresses', 'Api\Customer\AddressController::index');
     $routes->post('addresses', 'Api\Customer\AddressController::create');
@@ -629,12 +640,50 @@ $routes->group('api', ['filter' => 'cors'], static function ($routes) {
     );
 
 });
+// PUBLIC STORE CHECKOUT + PAYMENT API
+$routes->group('api', ['filter' => 'cors'], static function ($routes) {
 
+    // Existing checkout
+    $routes->post(
+        'checkout',
+        'Api\Store\CheckoutController::placeOrder'
+    );
 
+    $routes->options(
+        'checkout',
+        static fn () => service('response')->setStatusCode(204)
+    );
 
+    // Customer UPI payment details
+    $routes->get(
+        'payment/upi-details',
+        'Api\Store\PaymentController::upiDetails'
+    );
 
+    $routes->options(
+        'payment/upi-details',
+        static fn () => service('response')->setStatusCode(204)
+    );
 
+    // Customer QR image
+    $routes->get(
+        'payment/qr-image/(:num)',
+        'Api\Store\PaymentController::qrImage/$1'
+    );
 
+    $routes->options(
+        'payment/qr-image/(:num)',
+        static fn () => service('response')->setStatusCode(204)
+    );
 
+    // Customer UTR submission
+    $routes->post(
+        'payment/submit-utr',
+        'Api\Store\PaymentController::submitUtr'
+    );
 
-
+    $routes->options(
+        'payment/submit-utr',
+        static fn () => service('response')->setStatusCode(204)
+    );
+});

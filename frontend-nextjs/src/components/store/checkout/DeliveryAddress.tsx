@@ -28,6 +28,28 @@ const emptyForm = {
   address_type: "Home" as Address["address_type"],
 };
 
+function normalizeAddress(raw: any): Address {
+  return {
+    ...raw,
+    address_line_1: raw.address_line_1 ?? raw.house ?? "",
+    address_line_2: raw.address_line_2 ?? raw.street ?? "",
+    postal_code: raw.postal_code ?? raw.pincode ?? "",
+    address_type: raw.address_type === "Work" ? "Office" : raw.address_type,
+  } as Address;
+}
+
+function extractAddressList(result: any): Address[] {
+  const rawList = Array.isArray(result.addresses)
+    ? result.addresses
+    : Array.isArray(result.data)
+    ? result.data
+    : Array.isArray(result.data?.addresses)
+    ? result.data.addresses
+    : [];
+
+  return rawList.map(normalizeAddress);
+}
+
 export default function DeliveryAddress({
   selectedAddress,
   onSelect,
@@ -56,12 +78,7 @@ export default function DeliveryAddress({
         throw new Error(result.message || "Unable to load addresses.");
       }
 
-      const list: Address[] = Array.isArray(result.data)
-        ? result.data
-        : Array.isArray(result.data?.addresses)
-        ? result.data.addresses
-        : [];
-
+      const list = extractAddressList(result);
       setAddresses(list);
 
       if (!selectedAddress) {
@@ -144,17 +161,42 @@ export default function DeliveryAddress({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          full_name: form.full_name.trim(),
+          phone: form.phone.trim(),
+          address_type: form.address_type === "Office" ? "Work" : form.address_type,
+          // Send both frontend and backend naming variants for compatibility.
+          address_line_1: form.address_line_1.trim(),
+          address_line_2: form.address_line_2.trim(),
+          postal_code: form.postal_code.trim(),
+          house: form.address_line_1.trim(),
+          street: form.address_line_2.trim(),
+          landmark: form.landmark.trim(),
+          city: form.city.trim(),
+          state: form.state.trim(),
+          pincode: form.postal_code.trim(),
+          country: "India",
+        }),
       });
 
       const result = await response.json();
 
       if (!response.ok || result.success === false) {
-        throw new Error(result.message || "Unable to save address.");
+        const validationErrors = result.errors
+          ? Object.values(result.errors).join(" ")
+          : "";
+        throw new Error(
+          validationErrors || result.message || "Unable to save address."
+        );
       }
 
-      const savedAddress: Address | undefined =
-        result.data?.address || result.data;
+      const savedAddress: Address | undefined = result.address
+        ? normalizeAddress(result.address)
+        : result.data?.address
+        ? normalizeAddress(result.data.address)
+        : result.data
+        ? normalizeAddress(result.data)
+        : undefined;
 
       await loadAddresses();
 
@@ -166,10 +208,7 @@ export default function DeliveryAddress({
         });
         const refreshedResult = await refreshed.json();
 
-        const refreshedList: Address[] = Array.isArray(refreshedResult.data)
-          ? refreshedResult.data
-          : refreshedResult.data?.addresses || [];
-
+        const refreshedList = extractAddressList(refreshedResult);
         setAddresses(refreshedList);
 
         if (isEditing) {

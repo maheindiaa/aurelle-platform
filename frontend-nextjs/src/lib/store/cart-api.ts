@@ -1,3 +1,4 @@
+
 import type { CartResponse } from "@/types/store/cart";
 
 const API_URL = (
@@ -7,13 +8,82 @@ const API_URL = (
 const CART_TOKEN_KEY = "elarvyn_cart_token";
 
 function getSavedToken(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
   return localStorage.getItem(CART_TOKEN_KEY);
 }
 
 function saveToken(token?: string): void {
-  if (token) {
+  if (typeof window !== "undefined" && token) {
     localStorage.setItem(CART_TOKEN_KEY, token);
   }
+}
+
+function clearToken(): void {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(CART_TOKEN_KEY);
+  }
+}
+
+/**
+ * Create a new cart by requesting GET /api/cart/
+ * without sending an old cart token.
+ */
+async function createFreshCart(): Promise<string> {
+  clearToken();
+
+  const response = await fetch(`${API_URL}/api/cart/`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+
+  const data: CartResponse = await response.json();
+
+  if (!response.ok || !data.cart_token) {
+    throw new Error(
+      data.message || "Unable to create a new cart."
+    );
+  }
+
+  saveToken(data.cart_token);
+
+  return data.cart_token;
+}
+
+function isInvalidCartResponse(
+  status: number,
+  message?: string
+): boolean {
+  if (status !== 400 && status !== 404) {
+    return false;
+  }
+
+  return /invalid cart token|cart not found/i.test(
+    message || ""
+  );
+}
+
+async function sendCartRequest(
+  endpoint: string,
+  method: "GET" | "POST" | "PUT" | "DELETE",
+  token: string,
+  body?: Record<string, unknown>
+): Promise<Response> {
+  return fetch(`${API_URL}/api/cart/${endpoint}`, {
+    method,
+    headers: {
+      Accept: "application/json",
+      "X-Cart-Token": token,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    cache: "no-store",
+  });
 }
 
 async function cartRequest(
@@ -23,43 +93,37 @@ async function cartRequest(
 ): Promise<CartResponse> {
   let token = getSavedToken();
 
+  // If no token exists, create a fresh cart first.
   if (!token) {
-    const initialResponse = await fetch(`${API_URL}/api/cart/`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-
-    const initialData: CartResponse = await initialResponse.json();
-
-    if (!initialResponse.ok || !initialData.cart_token) {
-      throw new Error(
-        initialData.message || "Unable to create cart."
-      );
-    }
-
-    saveToken(initialData.cart_token);
-    token = initialData.cart_token;
+    token = await createFreshCart();
   }
 
-  const cartToken = token;
-
-  if (!cartToken) {
-    throw new Error("Cart token is missing.");
-  }
-
-  const response = await fetch(`${API_URL}/api/cart/${endpoint}`, {
+  let response = await sendCartRequest(
+    endpoint,
     method,
-    headers: {
-      Accept: "application/json",
-      "X-Cart-Token": cartToken,
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    cache: "no-store",
-  });
+    token,
+    body
+  );
 
-  const data: CartResponse = await response.json();
+  let data: CartResponse = await response.json();
+
+  // If the saved token is invalid, create a new cart
+  // and retry this request exactly once.
+  if (
+    !response.ok &&
+    isInvalidCartResponse(response.status, data.message)
+  ) {
+    token = await createFreshCart();
+
+    response = await sendCartRequest(
+      endpoint,
+      method,
+      token,
+      body
+    );
+
+    data = await response.json();
+  }
 
   if (!response.ok || data.status !== "success") {
     throw new Error(data.message || "Cart request failed.");
@@ -94,7 +158,7 @@ interface CouponApplyApiResponse {
 async function applyCouponRequest(
   code: string
 ): Promise<CouponApplyData> {
-  // Ensure a cart token exists before applying the coupon.
+  // Ensure a valid cart token exists.
   await cartApi.get();
 
   const cartToken = getSavedToken();
@@ -118,7 +182,6 @@ async function applyCouponRequest(
 
   const result: CouponApplyApiResponse = await response.json();
 
-  // CI4 returns status:"success" and the coupon result inside data.
   if (
     !response.ok ||
     result.status !== "success" ||
@@ -142,7 +205,9 @@ export const cartApi = {
     }),
 
   update: (itemId: number, quantity: number) =>
-    cartRequest(`items/${itemId}`, "PUT", { quantity }),
+    cartRequest(`items/${itemId}`, "PUT", {
+      quantity,
+    }),
 
   remove: (itemId: number) =>
     cartRequest(`items/${itemId}`, "DELETE"),

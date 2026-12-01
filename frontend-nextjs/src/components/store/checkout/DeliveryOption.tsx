@@ -1,4 +1,5 @@
-﻿"use client";
+
+"use client";
 
 import type { DeliveryOptionValue } from "./checkout-types";
 
@@ -17,13 +18,13 @@ export default function DeliveryOption({ value, onChange }: Props) {
     {
       value: "standard",
       title: "Standard Delivery",
-      detail: "Estimated delivery in 3-5 business days",
+      detail: "Estimated delivery in 3–5 business days",
       price: "FREE",
     },
     {
       value: "express",
       title: "Express Delivery",
-      detail: "Estimated delivery in 1-2 business days",
+      detail: "Estimated delivery in 1–2 business days",
       price: "Additional charge",
     },
   ];
@@ -34,7 +35,10 @@ export default function DeliveryOption({ value, onChange }: Props) {
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9b8053] text-xs text-white">
           3
         </span>
-        <h2 className="text-base font-medium">Delivery Option</h2>
+
+        <h2 className="text-base font-medium">
+          Delivery Option
+        </h2>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -58,6 +62,7 @@ export default function DeliveryOption({ value, onChange }: Props) {
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 {option.title}
+
                 <span className="text-xs text-[#9b8053]">
                   {option.price}
                 </span>

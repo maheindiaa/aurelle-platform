@@ -616,7 +616,7 @@ export default function ProductInfo({ product }: Props) {
       </p>
 
       {/* Mobile sticky purchase bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#ded5c8] bg-[#f8f5ef] p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] lg:hidden">
+      <div className="hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="min-w-0">
             <p className="font-serif text-[20px]">

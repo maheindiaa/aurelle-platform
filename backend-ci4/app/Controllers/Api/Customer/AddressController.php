@@ -40,18 +40,22 @@ class AddressController extends BaseController
 
     private function validateAddress(array $input): array
     {
+        
         $fields = [
             'full_name'    => trim((string) ($input['full_name'] ?? '')),
             'phone'        => trim((string) ($input['phone'] ?? '')),
             'address_type' => trim((string) ($input['address_type'] ?? 'Home')),
-            'house'        => trim((string) ($input['house'] ?? '')),
-            'street'       => trim((string) ($input['street'] ?? '')),
+
+            // Frontend field mapping
+            'house'        => trim((string) ($input['address_line_1'] ?? '')),
+            'street'       => trim((string) ($input['address_line_2'] ?? '')),
             'landmark'     => trim((string) ($input['landmark'] ?? '')),
             'city'         => trim((string) ($input['city'] ?? '')),
             'state'        => trim((string) ($input['state'] ?? '')),
-            'pincode'      => trim((string) ($input['pincode'] ?? '')),
+            'pincode'      => trim((string) ($input['postal_code'] ?? '')),
             'country'      => trim((string) ($input['country'] ?? 'India')),
         ];
+
 
         $errors = [];
 

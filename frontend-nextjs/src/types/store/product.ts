@@ -1,4 +1,5 @@
-﻿export type ProductImage = {
+
+export type ProductImage = {
   id: number | string;
   image_path: string;
   alt_text?: string | null;

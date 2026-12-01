@@ -139,6 +139,17 @@ export default function CheckoutPage() {
       delivery
     );
 
+    // Save contact details from the selected delivery address.
+    // The payment page reads this key to enable order placement.
+    sessionStorage.setItem(
+      "elarvyn_checkout_contact",
+      JSON.stringify({
+        fullName: selectedAddress.full_name || "",
+        phone: selectedAddress.phone || "",
+        email: "",
+      })
+    );
+
     window.location.href = "/checkout/payment";
   }
 
@@ -464,7 +475,7 @@ export default function CheckoutPage() {
                     items.length === 0
                   }
                   onClick={continueToPayment}
-                  className="mt-5 w-full bg-[#17130f] px-5 py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-all duration-300 ease-in-out hover:bg-[#b08a4a] hover:text-white hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#b08a4a] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#17130f] disabled:text-white disabled:opacity-100"
+                  className="mt-5 w-full bg-[#17130f] px-5 py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-all duration-300 ease-in-out hover:bg-[#C6A15B] hover:text-white hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#b08a4a] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#17130f] disabled:text-white disabled:opacity-100"
                 >
                   {submitting
                     ? "Please wait..."
