@@ -112,7 +112,7 @@ export default function Header({
             CERTIFIED JEWELLERY &nbsp; | &nbsp; LIFETIME CARE
           </span>
 
-          <a href="/contact">BOOK AN APPOINTMENT</a>
+          <a href="/appointment">BOOK AN APPOINTMENT</a>
         </div>
 
         <nav className="navbar" aria-label="Main navigation">
