@@ -482,6 +482,7 @@ $routes->group('api/customer', ['filter' => 'cors'], static function ($routes) {
 
     $routes->post('profile/update', 'Api\Customer\ProfileController::update');
 
+
     // CUSTOMER ORDER HISTORY
     $routes->get(
         'orders',
@@ -490,6 +491,17 @@ $routes->group('api/customer', ['filter' => 'cors'], static function ($routes) {
 
     $routes->options(
         'orders',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+    // CUSTOMER ORDER TRACKING
+    $routes->get(
+        'orders/track/(:segment)',
+        'Api\\Customer\\OrderController::track/$1'
+    );
+
+    $routes->options(
+        'orders/track/(:segment)',
         static fn () => service('response')->setStatusCode(204)
     );
 
@@ -686,4 +698,62 @@ $routes->group('api', ['filter' => 'cors'], static function ($routes) {
         'payment/submit-utr',
         static fn () => service('response')->setStatusCode(204)
     );
+});
+
+
+
+// ==========================================
+// PUBLIC STORE NEWSLETTER API
+// ==========================================
+$routes->group('api', ['filter' => 'cors'], static function ($routes) {
+
+    $routes->post(
+        'newsletter/subscribe',
+        'NewsletterController::subscribe'
+    );
+
+    $routes->options(
+        'newsletter/subscribe',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+});
+
+
+// ==========================================
+// ELARVYN BOUTIQUE LOCATION API
+// ==========================================
+
+$routes->group('api', ['filter' => 'cors'], static function ($routes) {
+
+    $routes->get(
+        'boutiques',
+        'Api\BoutiqueController::index'
+    );
+
+    $routes->options(
+        'boutiques',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
+});
+
+// ==========================================
+// ELARVYN APPOINTMENT BOOKING API
+// ==========================================
+
+$routes->group('api', ['filter' => 'cors'], static function ($routes) {
+
+    // CREATE APPOINTMENT
+    $routes->post(
+        'appointments',
+        'Api\AppointmentController::create'
+    );
+
+    // CORS PREFLIGHT
+    $routes->options(
+        'appointments',
+        static fn () => service('response')->setStatusCode(204)
+    );
+
 });
