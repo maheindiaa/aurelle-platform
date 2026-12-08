@@ -1420,3 +1420,29 @@ main .text-\[\#82786c\] {
 }
 
 
+/* =========================================
+   ELARVYN INFO PAGES - RESPONSIVE SPACING
+========================================= */
+
+/* Prevent horizontal overflow on info pages */
+@media (max-width: 640px) {
+  main {
+    min-width: 0;
+  }
+
+  main nav[aria-label="Breadcrumb"] {
+    min-width: 0;
+  }
+
+  main nav[aria-label="Breadcrumb"] span:last-child {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Keep info page content readable */
+@media (min-width: 641px) {
+  main nav[aria-label="Breadcrumb"] {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+}

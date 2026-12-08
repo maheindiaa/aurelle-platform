@@ -73,6 +73,9 @@ class AppointmentController extends BaseController
             'bridal_engagement',
             'wedding_jewellery',
             'fine_jewellery',
+            'custom_design',
+            'jewellery_consultation',
+            'jewellery_care',
         ];
 
         if (!in_array($experience, $allowedExperiences, true)) {

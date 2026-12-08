@@ -115,6 +115,9 @@ function SocialLinkItem({
    FOOTER NAVIGATION GROUP
 ========================================= */
 
+
+
+
 function FooterGroup({
   title,
   links,
@@ -124,30 +127,42 @@ function FooterGroup({
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
+  const isTargetAccordion =
+    title.trim().toUpperCase() === "EXPLORE" ||
+    title.trim().toUpperCase() === "CLIENT CARE" ||
+    title.trim().toUpperCase() === "THE HOUSE";
+
   return (
     <div className="border-b border-white/10 py-3 lg:border-0 lg:py-0">
       <button
         type="button"
-        onClick={() => setIsOpen((previous) => !previous)}
-        aria-expanded={isOpen}
-        className="flex w-full items-center justify-between text-left lg:mb-4 lg:cursor-default"
+        onClick={() => {
+          if (isTargetAccordion) {
+            setIsOpen((previous) => !previous);
+          }
+        }}
+        aria-expanded={isTargetAccordion ? isOpen : undefined}
+        className="flex w-full items-center justify-between text-left lg:mb-4"
       >
         <span className="text-[12px] font-semibold tracking-[0.16em] text-[#e7d1a9]">
           {title}
         </span>
 
-        <span
-          aria-hidden="true"
-          className="text-lg text-[#c9a875] lg:hidden"
-        >
-          {isOpen ? "−" : "+"}
-        </span>
+        {isTargetAccordion && (
+          <span className="text-lg leading-none text-[#c9a875] lg:hidden">
+            {isOpen ? "−" : "+"}
+          </span>
+        )}
       </button>
 
       <div
-        className={`${
-          isOpen ? "block" : "hidden"
-        } mt-3 space-y-2.5 lg:mt-0 lg:block`}
+        className={`mt-3 space-y-2.5 lg:mt-0 ${
+          isTargetAccordion
+            ? isOpen
+              ? "block"
+              : "hidden lg:block"
+            : "block"
+        }`}
       >
         {links.map((link) => (
           <Link
@@ -162,6 +177,9 @@ function FooterGroup({
     </div>
   );
 }
+
+
+
 
 /* =========================================
    SHOPPING BENEFITS
