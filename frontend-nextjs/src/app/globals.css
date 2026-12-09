@@ -1446,3 +1446,265 @@ main .text-\[\#82786c\] {
     padding-bottom: 24px;
   }
 }
+
+
+
+/* ==========================================
+   ELARVYN — FINAL MOBILE RESPONSIVE LAYOUT
+   ========================================== */
+
+@media (max-width: 600px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  /* Header: Menu | Brand | Actions */
+  .site-header {
+    width: 100%;
+    left: 0;
+    right: 0;
+  }
+
+  .navbar {
+    min-height: 66px;
+    height: auto;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .navbar .brand {
+    position: static;
+    transform: none;
+    justify-self: center;
+    white-space: nowrap;
+    font-size: clamp(18px, 5.5vw, 23px);
+    letter-spacing: clamp(3px, 1vw, 5px);
+    text-align: center;
+  }
+
+  .navbar .brand small {
+    font-size: 7px;
+    letter-spacing: 2px;
+    margin-top: 5px;
+  }
+
+  .mobile-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 40px;
+    padding: 0;
+    font-size: 22px;
+  }
+
+  .desktop-menu-trigger {
+    display: none;
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(7px, 2.2vw, 12px);
+    margin: 0;
+    min-width: 0;
+  }
+
+  .nav-actions a,
+  .nav-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 23px;
+    height: 32px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .nav-actions svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Hero */
+  .hero {
+    width: 100%;
+    height: 100svh;
+    min-height: 580px;
+    max-height: 850px;
+    justify-content: center;
+  }
+
+  .hero-video {
+    object-position: center center;
+  }
+
+  .hero-content {
+    width: 100%;
+    max-width: 560px;
+    padding: 100px 22px 110px;
+    margin: 0;
+    align-self: center;
+    text-align: center;
+  }
+
+  .hero h1 {
+    font-size: clamp(36px, 9vw, 48px);
+    line-height: 1.12;
+    margin: 20px 0;
+  }
+
+  .hero-content p {
+    font-size: 9px;
+    letter-spacing: 2px;
+    line-height: 1.8;
+  }
+
+  .eyebrow {
+    font-size: 9px;
+    letter-spacing: 3px;
+  }
+
+  .outline-button {
+    max-width: 100%;
+    padding: 14px 20px;
+    font-size: 9px;
+    margin-top: 22px;
+  }
+
+  .hero-caption {
+    left: 12px;
+    right: 12px;
+    bottom: 22px;
+    text-align: center;
+    font-size: 8px;
+    letter-spacing: 1.5px;
+  }
+
+  /* Menu drawer */
+  .site-menu-drawer {
+    width: min(340px, 88vw);
+    max-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .drawer-header {
+    min-height: 82px;
+    padding: 16px 20px;
+  }
+
+  .drawer-content {
+    padding: 20px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .drawer-content > a {
+    font-size: 18px;
+    padding: 12px 0;
+  }
+
+  .drawer-footer {
+    padding: 16px 20px;
+    font-size: 8px;
+    text-align: center;
+  }
+
+  /* Search overlay */
+  .search-overlay {
+    padding: 24px 20px;
+    overflow-y: auto;
+  }
+
+  .search-content {
+    width: 100%;
+  }
+
+  .search-content h2 {
+    font-size: clamp(27px, 8vw, 36px);
+    line-height: 1.2;
+    margin-bottom: 26px;
+  }
+
+  .search-content p {
+    font-size: 9px;
+    letter-spacing: 3px;
+  }
+
+  .search-form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 14px;
+    border: 0;
+  }
+
+  .search-form input {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--champagne);
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .search-form button {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--champagne);
+  }
+
+  .search-close {
+    top: 16px;
+    right: 18px;
+    font-size: 25px;
+  }
+}
+
+/* Small phones */
+@media (max-width: 360px) {
+  .navbar {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 5px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .navbar .brand {
+    font-size: 18px;
+    letter-spacing: 3px;
+  }
+
+  .navbar .brand small {
+    font-size: 6px;
+    letter-spacing: 1.5px;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .nav-actions a,
+  .nav-actions button {
+    width: 21px;
+  }
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 900px) {
+  .navbar .brand {
+    font-size: 27px;
+    letter-spacing: 5px;
+  }
+
+  .nav-actions {
+    gap: 14px;
+  }
+}
