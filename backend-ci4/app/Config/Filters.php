@@ -34,7 +34,8 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
-        'adminauth'     => \App\Filters\AdminAuthFilter::class,
+        'adminauth'      => \App\Filters\AdminAuthFilter::class,
+        'storeadminauth' => \App\Filters\StoreAdminAuthFilter::class,
     ];
 
     /**

@@ -27,7 +27,7 @@ export const footerGroups: FooterGroup[] = [
       { label: "FAQs", href: "/faq" },
       { label: "Shipping & Returns", href: "/shipping-returns" },
       { label: "Order Tracking", href: "/track-order" },
-      { label: "Jewellery Care", href: "/jewellery-care" },
+      { label: "Jewellery Care", href: "/contact" },
     ],
   },
   {

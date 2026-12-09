@@ -17,6 +17,7 @@ class CustomerController extends BaseController
     public function index()
     {
         $customers = (new CustomerModel())
+            ->select('id, store_id, name, email, phone, country_code, account_status, email_verified_at, phone_verified_at, created_at, updated_at')
             ->where('store_id', $this->storeId())
             ->orderBy('id', 'DESC')
             ->findAll();
@@ -32,6 +33,7 @@ class CustomerController extends BaseController
     public function show($id)
     {
         $customer = (new CustomerModel())
+            ->select('id, store_id, name, email, phone, country_code, account_status, email_verified_at, phone_verified_at, created_at, updated_at')
             ->where('store_id', $this->storeId())
             ->find($id);
 

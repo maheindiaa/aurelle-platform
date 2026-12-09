@@ -448,6 +448,31 @@ $routes->group('api/admin', ['filter' => 'cors'], static function ($routes) {
     $routes->options('homepage/campaigns', static fn () => service('response')->setStatusCode(204));
     $routes->options('homepage/campaigns/(:num)', static fn () => service('response')->setStatusCode(204));
     $routes->options('homepage/campaigns/(:num)/status', static fn () => service('response')->setStatusCode(204));
+
+    // ==========================================
+    // MASTER ADMIN: STORES & STORE ADMIN MANAGEMENT
+    // ==========================================
+    $routes->get('stores', 'Api\Admin\StoreAdminManagementController::listStores', ['filter' => 'adminauth']);
+    $routes->post('stores', 'Api\Admin\StoreAdminManagementController::createStore', ['filter' => ['csrf', 'adminauth']]);
+
+    $routes->get('store-admins', 'Api\Admin\StoreAdminManagementController::listStoreAdmins', ['filter' => 'adminauth']);
+    $routes->post('store-admins', 'Api\Admin\StoreAdminManagementController::createStoreAdmin', ['filter' => ['csrf', 'adminauth']]);
+    $routes->put('store-admins/(:num)', 'Api\Admin\StoreAdminManagementController::updateStoreAdmin/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->patch('store-admins/(:num)/status', 'Api\Admin\StoreAdminManagementController::updateStoreAdminStatus/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->get('store-admins/audit-logs', 'Api\Admin\StoreAdminManagementController::auditLogs', ['filter' => 'adminauth']);
+
+    $routes->get('recovery-requests', 'Api\Admin\StoreAdminManagementController::listRecoveryRequests', ['filter' => 'adminauth']);
+    $routes->post('recovery-requests/(:num)/approve', 'Api\Admin\StoreAdminManagementController::approveRecoveryRequest/$1', ['filter' => ['csrf', 'adminauth']]);
+    $routes->post('recovery-requests/(:num)/reject', 'Api\Admin\StoreAdminManagementController::rejectRecoveryRequest/$1', ['filter' => ['csrf', 'adminauth']]);
+
+    $routes->options('stores', static fn () => service('response')->setStatusCode(204));
+    $routes->options('store-admins', static fn () => service('response')->setStatusCode(204));
+    $routes->options('store-admins/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('store-admins/(:num)/status', static fn () => service('response')->setStatusCode(204));
+    $routes->options('store-admins/audit-logs', static fn () => service('response')->setStatusCode(204));
+    $routes->options('recovery-requests', static fn () => service('response')->setStatusCode(204));
+    $routes->options('recovery-requests/(:num)/approve', static fn () => service('response')->setStatusCode(204));
+    $routes->options('recovery-requests/(:num)/reject', static fn () => service('response')->setStatusCode(204));
 });
 
 
@@ -756,4 +781,108 @@ $routes->group('api', ['filter' => 'cors'], static function ($routes) {
         static fn () => service('response')->setStatusCode(204)
     );
 
+});
+
+// ==========================================
+// ELARVYN STORE ADMIN API (STRICT STORE ISOLATION)
+// ==========================================
+$routes->group('api/store-admin', ['filter' => 'cors'], static function ($routes) {
+
+    // AUTH & RECOVERY
+    $routes->get('csrf', 'Api\StoreAdmin\AuthController::csrf');
+    $routes->post('login', 'Api\StoreAdmin\AuthController::login', ['filter' => 'csrf']);
+    $routes->get('me', 'Api\StoreAdmin\AuthController::me', ['filter' => 'storeadminauth']);
+    $routes->post('logout', 'Api\StoreAdmin\AuthController::logout', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->post('profile/update', 'Api\StoreAdmin\AuthController::updateProfile', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->post('change-password', 'Api\StoreAdmin\AuthController::changePassword', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->get('activity', 'Api\StoreAdmin\AuthController::activity', ['filter' => 'storeadminauth']);
+
+    $routes->post('forgot-user-id', 'Api\StoreAdmin\RecoveryController::forgotUserId', ['filter' => 'csrf']);
+    $routes->post('forgot-password', 'Api\StoreAdmin\RecoveryController::forgotPassword', ['filter' => 'csrf']);
+    $routes->post('claim-user-id', 'Api\StoreAdmin\RecoveryController::claimUserId', ['filter' => 'csrf']);
+    $routes->post('reset-password', 'Api\StoreAdmin\RecoveryController::resetPassword', ['filter' => 'csrf']);
+
+    // DASHBOARD
+    $routes->get('dashboard', 'Api\StoreAdmin\DashboardController::index', ['filter' => 'storeadminauth']);
+
+    // CATALOG (PRODUCTS, CATEGORIES, COLLECTIONS)
+    $routes->get('products/meta', 'Api\StoreAdmin\ProductController::meta', ['filter' => 'storeadminauth']);
+    $routes->get('products', 'Api\StoreAdmin\ProductController::index', ['filter' => 'storeadminauth']);
+    $routes->get('products/(:num)', 'Api\StoreAdmin\ProductController::show/$1', ['filter' => 'storeadminauth']);
+    $routes->post('products', 'Api\StoreAdmin\ProductController::create', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->put('products/(:num)', 'Api\StoreAdmin\ProductController::update/$1', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->post('products/(:num)', 'Api\StoreAdmin\ProductController::update/$1', ['filter' => ['csrf', 'storeadminauth']]);
+
+    $routes->post('products/(:num)/media/images', 'Api\StoreAdmin\ProductController::uploadImages/$1', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->put('products/(:num)/media/images/(:num)/primary', 'Api\StoreAdmin\ProductController::setPrimaryImage/$1/$2', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->delete('products/(:num)/media/images/(:num)', 'Api\StoreAdmin\ProductController::deleteImage/$1/$2', ['filter' => ['csrf', 'storeadminauth']]);
+
+    $routes->get('categories', 'Api\StoreAdmin\ProductController::categories', ['filter' => 'storeadminauth']);
+    $routes->post('categories', 'Api\StoreAdmin\ProductController::createCategory', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->get('collections', 'Api\StoreAdmin\ProductController::collections', ['filter' => 'storeadminauth']);
+    $routes->post('collections', 'Api\StoreAdmin\ProductController::createCollection', ['filter' => ['csrf', 'storeadminauth']]);
+
+    // INVENTORY
+    $routes->get('inventory', 'Api\StoreAdmin\InventoryController::index', ['filter' => 'storeadminauth']);
+    $routes->post('inventory/adjust', 'Api\StoreAdmin\InventoryController::adjust', ['filter' => ['csrf', 'storeadminauth']]);
+    $routes->get('inventory/history', 'Api\StoreAdmin\InventoryController::history', ['filter' => 'storeadminauth']);
+    $routes->get('inventory/history/(:num)', 'Api\StoreAdmin\InventoryController::history/$1', ['filter' => 'storeadminauth']);
+
+    // ORDERS
+    $routes->get('orders', 'Api\StoreAdmin\OrderController::index', ['filter' => 'storeadminauth']);
+    $routes->get('orders/(:num)', 'Api\StoreAdmin\OrderController::show/$1', ['filter' => 'storeadminauth']);
+    $routes->patch('orders/(:num)/status', 'Api\StoreAdmin\OrderController::updateStatus/$1', ['filter' => ['csrf', 'storeadminauth']]);
+
+    // CUSTOMERS
+    $routes->get('customers', 'Api\StoreAdmin\CustomerController::index', ['filter' =>  'storeadminauth']);
+    $routes->get('customers/(:num)', 'Api\StoreAdmin\CustomerController::show/$1', ['filter' => 'storeadminauth']);
+
+    // APPOINTMENTS
+    $routes->get('appointments', 'Api\StoreAdmin\AppointmentController::index', ['filter' => 'storeadminauth']);
+    $routes->get('appointments/(:num)', 'Api\StoreAdmin\AppointmentController::show/$1', ['filter' => 'storeadminauth']);
+    $routes->patch('appointments/(:num)/status', 'Api\StoreAdmin\AppointmentController::updateStatus/$1', ['filter' => ['csrf', 'storeadminauth']]);
+
+    // REPORTS
+    $routes->get('reports/sales', 'Api\StoreAdmin\ReportController::sales', ['filter' => 'storeadminauth']);
+    $routes->get('reports/products', 'Api\StoreAdmin\ReportController::products', ['filter' => 'storeadminauth']);
+    $routes->get('reports/inventory', 'Api\StoreAdmin\ReportController::inventory', ['filter' => 'storeadminauth']);
+    $routes->get('reports/orders', 'Api\StoreAdmin\ReportController::orders', ['filter' => 'storeadminauth']);
+
+    // CORS PREFLIGHT OPTIONS
+    $routes->options('csrf', static fn () => service('response')->setStatusCode(204));
+    $routes->options('login', static fn () => service('response')->setStatusCode(204));
+    $routes->options('me', static fn () => service('response')->setStatusCode(204));
+    $routes->options('logout', static fn () => service('response')->setStatusCode(204));
+    $routes->options('profile/update', static fn () => service('response')->setStatusCode(204));
+    $routes->options('change-password', static fn () => service('response')->setStatusCode(204));
+    $routes->options('activity', static fn () => service('response')->setStatusCode(204));
+    $routes->options('forgot-user-id', static fn () => service('response')->setStatusCode(204));
+    $routes->options('forgot-password', static fn () => service('response')->setStatusCode(204));
+    $routes->options('claim-user-id', static fn () => service('response')->setStatusCode(204));
+    $routes->options('reset-password', static fn () => service('response')->setStatusCode(204));
+    $routes->options('dashboard', static fn () => service('response')->setStatusCode(204));
+    $routes->options('products/meta', static fn () => service('response')->setStatusCode(204));
+    $routes->options('products', static fn () => service('response')->setStatusCode(204));
+    $routes->options('products/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('products/(:num)/media/images', static fn () => service('response')->setStatusCode(204));
+    $routes->options('products/(:num)/media/images/(:num)/primary', static fn () => service('response')->setStatusCode(204));
+    $routes->options('products/(:num)/media/images/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('categories', static fn () => service('response')->setStatusCode(204));
+    $routes->options('collections', static fn () => service('response')->setStatusCode(204));
+    $routes->options('inventory', static fn () => service('response')->setStatusCode(204));
+    $routes->options('inventory/adjust', static fn () => service('response')->setStatusCode(204));
+    $routes->options('inventory/history', static fn () => service('response')->setStatusCode(204));
+    $routes->options('inventory/history/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('orders', static fn () => service('response')->setStatusCode(204));
+    $routes->options('orders/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('orders/(:num)/status', static fn () => service('response')->setStatusCode(204));
+    $routes->options('customers', static fn () => service('response')->setStatusCode(204));
+    $routes->options('customers/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('appointments', static fn () => service('response')->setStatusCode(204));
+    $routes->options('appointments/(:num)', static fn () => service('response')->setStatusCode(204));
+    $routes->options('appointments/(:num)/status', static fn () => service('response')->setStatusCode(204));
+    $routes->options('reports/sales', static fn () => service('response')->setStatusCode(204));
+    $routes->options('reports/products', static fn () => service('response')->setStatusCode(204));
+    $routes->options('reports/inventory', static fn () => service('response')->setStatusCode(204));
+    $routes->options('reports/orders', static fn () => service('response')->setStatusCode(204));
 });

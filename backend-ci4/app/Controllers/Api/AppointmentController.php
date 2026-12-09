@@ -127,6 +127,8 @@ class AppointmentController extends BaseController
             ], 422);
         }
 
+        $boutiqueStoreId = null;
+
         // In-store requires a valid active boutique.
         if ($consultation === 'in_store') {
             if (!$boutiqueId) {
@@ -147,6 +149,10 @@ class AppointmentController extends BaseController
                     'message' => 'Selected boutique is unavailable.',
                 ], 404);
             }
+
+            $boutiqueStoreId = !empty($boutique['store_id'])
+                ? (int) $boutique['store_id']
+                : null;
         } else {
             // Virtual consultations do not require a boutique.
             $boutiqueId = null;
@@ -160,6 +166,7 @@ class AppointmentController extends BaseController
         $appointmentModel = new AppointmentModel();
 
         $appointmentId = $appointmentModel->insert([
+            'store_id' => $boutiqueStoreId,
             'appointment_number' => $appointmentNumber,
             'customer_id' => null,
             'boutique_location_id' => $boutiqueId,

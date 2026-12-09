@@ -13,6 +13,7 @@ class AppointmentModel extends Model
     protected $protectFields    = true;
 
     protected $allowedFields = [
+        'store_id',
         'appointment_number',
         'customer_id',
         'boutique_location_id',

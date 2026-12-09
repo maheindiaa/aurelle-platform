@@ -49,6 +49,7 @@ const navigation = [
     items: [
       { label: "Homepage Campaigns", href: "/admin/campaigns", icon: "▣" },
       { label: "Analytics", href: "/admin/analytics", icon: "▥" },
+      { label: "Store Admins", href: "/admin/store-admins", icon: "✦" },
       { label: "Settings", href: "/admin/settings", icon: "⚙" },
     ],
   },

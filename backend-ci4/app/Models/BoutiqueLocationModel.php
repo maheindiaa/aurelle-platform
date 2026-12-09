@@ -14,6 +14,7 @@ class BoutiqueLocationModel extends Model
     protected $protectFields    = true;
 
     protected $allowedFields = [
+        'store_id',
         'name',
         'slug',
         'address',

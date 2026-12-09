@@ -155,7 +155,7 @@ class AuthController extends BaseController
                 ]);
         }
 
-        // Fetch role.
+        // Fetch role and ensure Store Admin accounts cannot sign into Master Admin.
         $role = $db->table('roles')
             ->select('slug, name')
             ->where('id', $admin['role_id'])
@@ -168,6 +168,12 @@ class AuthController extends BaseController
                 'status' => 'error',
                 'message' => 'Admin role is not configured.',
             ]);
+        }
+
+        if ($role['slug'] === 'store-admin') {
+            return $this->response
+                ->setStatusCode(401)
+                ->setJSON($genericError);
         }
 
         // Regenerate session ID after successful authentication.

@@ -12,6 +12,7 @@ class InventoryMovementModel extends Model
 
     protected $allowedFields = [
         'store_id',
+        'admin_user_id',
         'product_id',
         'movement_type',
         'quantity',

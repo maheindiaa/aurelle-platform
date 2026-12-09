@@ -22,14 +22,18 @@ class AdminAuthFilter implements FilterInterface
                 ]);
         }
 
-        // Verify the admin is still active and has a valid role.
+        // Verify the admin is still active, has a valid non-store-admin role, and belongs to an active store.
         $admin = db_connect()->table('admin_users au')
             ->select('au.id, au.store_id, au.role_id, au.name, au.email, r.slug AS role_slug')
             ->join('roles r', 'r.id = au.role_id AND r.store_id = au.store_id')
+            ->join('stores s', 's.id = au.store_id')
             ->where('au.id', (int) $auth['id'])
             ->where('au.store_id', (int) $auth['store_id'])
             ->where('au.status', 'active')
             ->where('au.deleted_at', null)
+            ->where('r.slug !=', 'store-admin')
+            ->where('s.status', 'active')
+            ->where('s.deleted_at', null)
             ->get()
             ->getRowArray();
 

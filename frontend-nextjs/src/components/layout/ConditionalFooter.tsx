@@ -8,6 +8,7 @@ export default function ConditionalFooter() {
 
   const excludedPaths = [
     "/admin",
+    "/store-admin",
     "/login",
     "/register",
     "/verify-account",
