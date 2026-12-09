@@ -595,7 +595,7 @@ export default function CartPage() {
                   return (
                     <article
                       key={item.id}
-                      className="flex flex-row items-start gap-3 border-b border-[#ded5c8] pb-5 sm:gap-5 sm:pb-7"
+                      className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 border-b border-[#ded5c8] pb-5 sm:flex sm:gap-5 sm:pb-7"
                     >
                       {/* Selection + Product Image */}
                       <div className="flex items-start gap-2 sm:gap-3">
@@ -645,7 +645,7 @@ export default function CartPage() {
                       </div>
 
                       {/* Product Details */}
-                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:gap-4">
+                      <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-1 sm:gap-4">
                         <div>
                           <h3 className="font-serif text-base leading-snug sm:text-xl">
                             {productHref ? (
@@ -679,7 +679,7 @@ export default function CartPage() {
                           )}
                         </div>
 
-                        <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-3 sm:justify-between sm:gap-4">
                           {/* Quantity */}
                           <div className="flex h-8 items-center border border-[#d8cdbd] sm:h-10">
                             <button
@@ -723,7 +723,7 @@ export default function CartPage() {
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-3 whitespace-nowrap">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
                             {/* Move to Wishlist */}
                             <button
                               type="button"
@@ -733,7 +733,7 @@ export default function CartPage() {
                               onClick={() =>
                                 moveToWishlist(item)
                               }
-                              className="whitespace-nowrap text-[10px] font-medium tracking-[0.04em] text-[#9b7460] underline underline-offset-4 transition-colors duration-200 hover:text-red-700 disabled:opacity-40 sm:text-xs sm:tracking-[0.1em]"
+                              className="text-left text-[10px] font-medium leading-5 tracking-[0.04em] text-[#9b7460] underline underline-offset-4 transition-colors duration-200 hover:text-red-700 disabled:opacity-40 sm:text-xs sm:tracking-[0.1em]"
                             >
                               MOVE TO WISHLIST
                             </button>
@@ -747,7 +747,7 @@ export default function CartPage() {
                               onClick={() =>
                                 removeItem(Number(item.id))
                               }
-                              className="text-xs tracking-[0.15em] text-[#9b7460] underline underline-offset-4 hover:text-red-700 disabled:opacity-40"
+                              className="text-left text-[10px] leading-5 tracking-[0.08em] text-[#9b7460] underline underline-offset-4 hover:text-red-700 disabled:opacity-40 sm:text-xs sm:tracking-[0.15em]"
                             >
                               {busyItem === Number(item.id)
                                 ? "PLEASE WAIT..."
@@ -779,7 +779,7 @@ export default function CartPage() {
             </div>
 
             {/* Order Summary */}
-            <aside className="h-fit border border-[#ded5c8] bg-[#fffdf9] p-4 shadow-[0_8px_30px_rgba(48,35,20,0.06)] sm:p-7">
+            <aside className="h-fit min-w-0 border border-[#ded5c8] bg-[#fffdf9] p-4 shadow-[0_8px_30px_rgba(48,35,20,0.06)] sm:p-7">
               <h2 className="font-serif text-xl sm:text-2xl">
                 Order Summary
               </h2>

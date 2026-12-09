@@ -1,10 +1,10 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { footerGroups } from "@/config/footer";
 import { socialLinks } from "@/config/social";
+import FooterContact from "@/components/contact/FooterContact";
 
 /* =========================================
    SOCIAL MEDIA ICONS
@@ -280,7 +280,7 @@ export default function Footer() {
 
         {/* TOP: BRAND + NAVIGATION */}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr] lg:gap-8">
 
           {/* BRAND */}
 
@@ -345,6 +345,9 @@ export default function Footer() {
               links={group.links}
             />
           ))}
+
+          {/* CONTACT & SUPPORT */}
+          <FooterContact />
         </div>
 
         {/* NEWSLETTER */}
